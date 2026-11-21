@@ -8,10 +8,15 @@
   const blueprintBtn = document.getElementById("blueprint-btn");
   const audioBtn = document.getElementById("audio-btn");
   const qualitySelect = document.getElementById("quality-select");
+  const introOverlay = document.getElementById("intro-overlay");
+  const enterBtn = document.getElementById("enter-btn");
+  const tourBtn = document.getElementById("tour-btn");
+  const allOffBtn = document.getElementById("all-off-btn");
 
   const panelCode = document.getElementById("panel-code");
   const panelTitle = document.getElementById("panel-title");
   const panelMeta = document.getElementById("panel-meta");
+  const panelCircuit = document.getElementById("panel-circuit");
   const panelSummary = document.getElementById("panel-summary");
   const panelRole = document.getElementById("panel-role");
   const panelStack = document.getElementById("panel-stack");
@@ -46,8 +51,7 @@
     boost: 0.15
   });
   const audioEngine = window.PortfolioAudio.createAudioEngine({
-    fftSize: 256,
-    trackSrc: "assets/track.ogg"
+    fftSize: 256
   });
 
   // Iluminação
@@ -88,6 +92,150 @@
   const mainBus = new THREE.Mesh(busGeo, busShader.material);
   mainBus.position.set(MAX_X * 0.5, 2.35, -0.35);
   scene.add(mainBus);
+
+  function createPowerTransformer() {
+    const transformer = new THREE.Group();
+    const centerX = MAX_X * 0.5;
+    transformer.position.set(centerX, 0, -4.5);
+
+    const tankMaterial = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      roughness: 0.42,
+      metalness: 0.72,
+      emissive: 0x10243a,
+      emissiveIntensity: 0
+    });
+    const radiatorMaterial = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.55,
+      metalness: 0.62
+    });
+    const ceramicMaterial = new THREE.MeshStandardMaterial({
+      color: 0xd6c6a5,
+      roughness: 0.3,
+      metalness: 0.05,
+      emissive: 0x2d2618,
+      emissiveIntensity: 0
+    });
+    const copperMaterial = new THREE.MeshStandardMaterial({
+      color: 0xb45309,
+      roughness: 0.28,
+      metalness: 0.82,
+      emissive: 0x241006,
+      emissiveIntensity: 0
+    });
+
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 0.28, 2.1),
+      new THREE.MeshStandardMaterial({ color: 0x17202b, roughness: 0.8, metalness: 0.35 })
+    );
+    base.position.y = -1.32;
+    transformer.add(base);
+
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(3.35, 2.15, 1.55), tankMaterial);
+    tank.position.y = -0.12;
+    transformer.add(tank);
+    blueprint.registerMesh(tank, 20);
+
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.16, 1.68), radiatorMaterial);
+    lid.position.y = 1.0;
+    transformer.add(lid);
+    blueprint.registerMesh(lid, 25);
+
+    [-1.95, 1.95].forEach((side) => {
+      for (let radiatorIndex = 0; radiatorIndex < 7; radiatorIndex++) {
+        const radiator = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 1.75, 0.06),
+          radiatorMaterial
+        );
+        radiator.position.set(side, -0.08, -0.66 + radiatorIndex * 0.22);
+        transformer.add(radiator);
+      }
+    });
+
+    const fanGroups = [];
+    [-1.98, 1.98].forEach((x) => {
+      const fanGroup = new THREE.Group();
+      fanGroup.position.set(x, -0.1, 0.2);
+      for (let bladeIndex = 0; bladeIndex < 5; bladeIndex++) {
+        const blade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.58, 0.08),
+          copperMaterial
+        );
+        blade.rotation.z = (Math.PI * 2 * bladeIndex) / 5;
+        fanGroup.add(blade);
+      }
+      transformer.add(fanGroup);
+      fanGroups.push(fanGroup);
+    });
+
+    [
+      { x: -1.05, height: 0.72, color: 0xd6c6a5 },
+      { x: 0, height: 0.92, color: 0xd6c6a5 },
+      { x: 1.05, height: 0.72, color: 0xd6c6a5 }
+    ].forEach((bushing) => {
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.13, bushing.height, 12),
+        ceramicMaterial
+      );
+      stem.position.set(bushing.x, 1.42, 0);
+      transformer.add(stem);
+
+      const terminal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.12, 12),
+        copperMaterial
+      );
+      terminal.position.set(bushing.x, 1.83, 0);
+      transformer.add(terminal);
+    });
+
+    const signCanvas = document.createElement("canvas");
+    signCanvas.width = 512;
+    signCanvas.height = 96;
+    const signContext = signCanvas.getContext("2d");
+    signContext.fillStyle = "#facc15";
+    signContext.fillRect(0, 0, 512, 96);
+    signContext.fillStyle = "#111827";
+    signContext.font = "bold 34px monospace";
+    signContext.fillText("TR-01  |  400 / 230 V", 22, 61);
+    const signTexture = new THREE.CanvasTexture(signCanvas);
+    signTexture.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.7, 0.5),
+      new THREE.MeshBasicMaterial({ map: signTexture })
+    );
+    sign.position.set(0, -0.2, 0.81);
+    transformer.add(sign);
+
+    const statusLightMaterial = new THREE.MeshStandardMaterial({
+      color: 0x475569,
+      emissive: 0x22c55e,
+      emissiveIntensity: 0
+    });
+    const statusLight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 12, 12),
+      statusLightMaterial
+    );
+    statusLight.position.set(1.38, 0.72, 0.82);
+    transformer.add(statusLight);
+
+    const transformerLight = new THREE.PointLight(0x38bdf8, 0, 7);
+    transformerLight.position.set(0, 0.2, 1.5);
+    transformer.add(transformerLight);
+    scene.add(transformer);
+
+    return {
+      group: transformer,
+      tankMaterial,
+      ceramicMaterial,
+      copperMaterial,
+      statusLightMaterial,
+      transformerLight,
+      fanGroups
+    };
+  }
+
+  const powerTransformer = createPowerTransformer();
 
   function wrapText(ctx, text, maxWidth, maxLines = 2) {
     const words = text.split(/\s+/);
@@ -199,6 +347,136 @@
   let hmiTextureScale = 1.0;
   const cellObjects = [];
   const breakerHitboxes = [];
+  const componentHitboxes = [];
+
+  function addCabinetHardware(group, cell, profile) {
+    const railMaterial = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.4,
+      metalness: 0.75
+    });
+    const darkMaterial = new THREE.MeshStandardMaterial({
+      color: 0x111827,
+      roughness: 0.7,
+      metalness: 0.35
+    });
+    const accentMaterial = new THREE.MeshStandardMaterial({
+      color: cell.accentColor,
+      roughness: 0.32,
+      metalness: 0.45
+    });
+
+    // Calhas DIN, canaletas laterais e parafusos da porta.
+    [-1.34, -0.72].forEach((y) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(3.82, 0.07, 0.12), railMaterial);
+      rail.position.set(0.1, y, 0.33);
+      group.add(rail);
+      blueprint.registerMesh(rail, 30);
+    });
+
+    [-1.98, 1.98].forEach((x) => {
+      const duct = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.45, 0.12), darkMaterial);
+      duct.position.set(x, -0.05, 0.32);
+      group.add(duct);
+    });
+
+    [-1.38, 1.38].forEach((x) => {
+      [-1.42, 1.42].forEach((y) => {
+        const screw = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.055, 0.025, 10),
+          railMaterial
+        );
+        screw.rotation.x = Math.PI / 2;
+        screw.position.set(x, y, 0.36);
+        group.add(screw);
+      });
+    });
+
+    const profileSettings = {
+      embedded: { modules: 5, moduleWidth: 0.42, y: -1.03, label: "I/O" },
+      data: { modules: 4, moduleWidth: 0.52, y: -1.03, label: "PLC" },
+      energy: { modules: 3, moduleWidth: 0.7, y: -1.03, label: "K1" },
+      distribution: { modules: 6, moduleWidth: 0.32, y: -1.03, label: "F" },
+      audio: { modules: 4, moduleWidth: 0.48, y: -1.03, label: "DSP" }
+    };
+    const settings = profileSettings[profile] || profileSettings.embedded;
+    const moduleGap = 0.08;
+    const bankWidth = settings.modules * settings.moduleWidth + (settings.modules - 1) * moduleGap;
+    const bankStart = 0.92 - bankWidth / 2;
+
+    for (let moduleIndex = 0; moduleIndex < settings.modules; moduleIndex++) {
+      const moduleX = bankStart + moduleIndex * (settings.moduleWidth + moduleGap);
+      const module = new THREE.Mesh(
+        new THREE.BoxGeometry(settings.moduleWidth, 0.42, 0.2),
+        moduleIndex === 0 ? accentMaterial : darkMaterial
+      );
+      module.position.set(moduleX + settings.moduleWidth / 2, settings.y, 0.4);
+      module.userData.componentName = `${settings.label}${moduleIndex + 1}`;
+      group.add(module);
+      componentHitboxes.push(module);
+      blueprint.registerMesh(module, 24);
+
+      const indicator = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: moduleIndex === 0 ? cell.accentColor : 0x475569,
+          emissive: moduleIndex === 0 ? cell.accentColor : 0x000000,
+          emissiveIntensity: moduleIndex === 0 ? 0.7 : 0
+        })
+      );
+      indicator.position.set(moduleX + settings.moduleWidth / 2, settings.y + 0.1, 0.52);
+      group.add(indicator);
+    }
+
+    // Bornes inferiores com separadores e uma etiqueta de circuito.
+    const terminalMaterial = new THREE.MeshStandardMaterial({
+      color: profile === "energy" ? 0xf59e0b : 0xcbd5e1,
+      roughness: 0.55,
+      metalness: 0.15
+    });
+    for (let terminalIndex = 0; terminalIndex < 7; terminalIndex++) {
+      const terminal = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.2, 0.16),
+        terminalMaterial
+      );
+      terminal.position.set(-1.28 + terminalIndex * 0.25, -1.53, 0.36);
+      group.add(terminal);
+    }
+
+    const labelCanvas = document.createElement("canvas");
+    labelCanvas.width = 256;
+    labelCanvas.height = 64;
+    const labelContext = labelCanvas.getContext("2d");
+    labelContext.fillStyle = "#dbeafe";
+    labelContext.fillRect(0, 0, 256, 64);
+    labelContext.fillStyle = "#0f172a";
+    labelContext.font = "bold 25px monospace";
+    labelContext.fillText(settings.label, 14, 40);
+    const labelTexture = new THREE.CanvasTexture(labelCanvas);
+    labelTexture.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 0.18),
+      new THREE.MeshBasicMaterial({ map: labelTexture })
+    );
+    label.position.set(1.38, -1.48, 0.47);
+    group.add(label);
+
+    // Cablagem curta entre a zona de comando e os bornes.
+    const cableColors = [0xdc2626, 0x2563eb, 0xfacc15];
+    cableColors.forEach((color, cableIndex) => {
+      const points = [
+        new THREE.Vector3(-0.75 + cableIndex * 0.38, -1.27, 0.45),
+        new THREE.Vector3(-0.75 + cableIndex * 0.38, -1.42, 0.48),
+        new THREE.Vector3(-1.1 + cableIndex * 0.25, -1.52, 0.48)
+      ];
+      const curve = new THREE.CatmullRomCurve3(points);
+      const cable = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 8, 0.025, 5, false),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1 })
+      );
+      group.add(cable);
+    });
+  }
 
   function buildCell(cell, index) {
     const x = index * CELL_SPACING;
@@ -207,11 +485,18 @@
 
     // Bastidor metálico + moldura superior/inferior
     const cabinetMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2b3d,
+      color: {
+        embedded: 0x1e2b3d,
+        data: 0x243447,
+        energy: 0x3a3030,
+        distribution: 0x293449,
+        audio: 0x332a3c
+      }[cell.visualProfile] || 0x1e2b3d,
       roughness: 0.5,
       metalness: 0.5
     });
-    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.35, 0.5), cabinetMat);
+    const cabinetWidth = cell.visualProfile === "energy" ? 4.7 : cell.visualProfile === "distribution" ? 4.35 : 4.5;
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(cabinetWidth, 3.35, 0.5), cabinetMat);
     group.add(cabinet);
     blueprint.registerMesh(cabinet, 20);
 
@@ -220,10 +505,12 @@
       roughness: 0.35,
       metalness: 0.7
     });
-    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(4.56, 0.14, 0.56), trimMat);
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(cabinetWidth + 0.06, 0.14, 0.56), trimMat);
     topTrim.position.set(0, 1.62, 0.01);
     group.add(topTrim);
     blueprint.registerMesh(topTrim, 25);
+
+    addCabinetHardware(group, cell, cell.visualProfile);
 
     // Isolador cerâmico + riser até ao barramento
     const insulator = new THREE.Mesh(
@@ -237,6 +524,14 @@
     riser.position.set(0, 2.05, -0.35);
     group.add(riser);
     blueprint.registerMesh(riser, 25);
+
+    const powerDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 10, 10),
+      new THREE.MeshBasicMaterial({ color: cell.accentColor || 0x38bdf8 })
+    );
+    powerDot.position.set(0, 1.82, -0.18);
+    powerDot.visible = false;
+    group.add(powerDot);
 
     // Ecrã HMI frontal
     const hmiTex = createHmiTexture(cell, false, null, hmiTextureScale);
@@ -303,6 +598,8 @@
       leverMat,
       ledMat,
       cellLight,
+      powerDot,
+      group,
       hmiMat,
       hmiTex,
       lastFftRedraw: 0
@@ -330,8 +627,11 @@
   let targetY = 1.6;
   let selectedIndex = null;
   let hoveredCellIndex = null;
+  let hoveredComponent = null;
+  let tourTimer = null;
   const pointerNdc = new THREE.Vector2();
   const pointerScreen = { x: 0, y: 0 };
+  const pointerStart = { x: 0, targetX: 0 };
   const raycaster = new THREE.Raycaster();
 
   function refreshHmi(obj, audioBands = null) {
@@ -363,6 +663,11 @@
     obj.ledMat.color.setHex(state ? 0x22c55e : 0xef4444);
     obj.ledMat.emissive.setHex(state ? 0x16a34a : 0x7f1d1d);
     obj.cellLight.intensity = state ? 1.1 : 0;
+    obj.powerDot.visible = state;
+    window.localStorage.setItem(
+      "rf-portfolio-energy",
+      JSON.stringify(cellObjects.map((cellObject) => cellObject.energized))
+    );
 
     if (playSound) {
       audioEngine.playBreakerClick(state);
@@ -388,6 +693,7 @@
     panelCode.textContent = d.code;
     panelTitle.textContent = d.title;
     panelMeta.textContent = `Período: ${d.period}`;
+    panelCircuit.textContent = d.circuit || "Circuito de demonstração";
     panelSummary.textContent = d.summary;
     panelRole.textContent = d.role;
     panelLink.href = d.url;
@@ -426,12 +732,51 @@
     refreshHudState();
   }
 
+  async function switchAllOff() {
+    stopTour();
+    await Promise.all(cellObjects.map((obj) => setCellEnergized(obj.index, false, false)));
+    refreshHudState();
+  }
+
+  function stopTour() {
+    if (tourTimer) window.clearInterval(tourTimer);
+    tourTimer = null;
+    if (tourBtn) tourBtn.classList.remove("active");
+  }
+
+  function startTour() {
+    if (tourTimer) {
+      stopTour();
+      return;
+    }
+
+    let tourIndex = 0;
+    if (tourBtn) tourBtn.classList.add("active");
+    const visit = async () => {
+      const index = tourIndex % cellObjects.length;
+      await focusCell(index, true);
+      tourIndex += 1;
+    };
+    visit();
+    tourTimer = window.setInterval(visit, 5200);
+  }
+
   function toggleBlueprintMode() {
     const active = blueprint.toggle();
     if (blueprintBtn) {
       blueprintBtn.classList.toggle("active", active);
     }
   }
+
+  function enterPortfolio() {
+    if (!introOverlay) return;
+    introOverlay.classList.add("is-hidden");
+    window.setTimeout(() => introOverlay.remove(), 500);
+  }
+
+  if (enterBtn) enterBtn.addEventListener("click", enterPortfolio);
+  if (tourBtn) tourBtn.addEventListener("click", startTour);
+  if (allOffBtn) allOffBtn.addEventListener("click", switchAllOff);
 
   if (blueprintBtn) {
     blueprintBtn.addEventListener("click", toggleBlueprintMode);
@@ -448,7 +793,6 @@
   function applyQualityPreset(preset) {
     if (preset === "low") {
       renderer.setPixelRatio(1.0);
-      renderer.antialias = false;
       gridHelper.visible = false;
       hmiTextureScale = 0.75;
     } else if (preset === "high") {
@@ -496,6 +840,12 @@
     if (e.key.toLowerCase() === "b") {
       toggleBlueprintMode();
     }
+    if (/^[1-5]$/.test(e.key)) {
+      const index = Number(e.key) - 1;
+      if (cellObjects[index]) focusCell(index, true);
+    }
+    if (e.key.toLowerCase() === "v") startTour();
+    if (e.key.toLowerCase() === "o") switchAllOff();
   });
   window.addEventListener("keyup", (e) => {
     keysPressed.delete(e.key.toLowerCase());
@@ -508,15 +858,45 @@
     pointerScreen.x = (e.clientX - rect.left) / rect.width - 0.5;
     pointerScreen.y = (e.clientY - rect.top) / rect.height - 0.5;
 
+    if (e.pointerType === "touch" && pointerStart.x !== 0) {
+      const dragDelta = pointerStart.x - e.clientX;
+      targetX = THREE.MathUtils.clamp(pointerStart.targetX + dragDelta * 0.018, MIN_X, MAX_X);
+    }
+
     raycaster.setFromCamera(pointerNdc, camera);
     const hoverHits = raycaster.intersectObjects(breakerHitboxes, false);
+    const componentHits = raycaster.intersectObjects(componentHitboxes, false);
     hoveredCellIndex = hoverHits.length > 0 ? hoverHits[0].object.userData.cellIndex : null;
-    canvas.style.cursor = hoveredCellIndex !== null ? "pointer" : "default";
+    hoveredComponent = componentHits.length > 0 ? componentHits[0].object : null;
+    canvas.style.cursor = hoveredCellIndex !== null || hoveredComponent ? "pointer" : "default";
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    pointerStart.x = e.clientX;
+    pointerStart.targetX = targetX;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "touch") return;
+    pointerStart.x = 0;
+    canvas.releasePointerCapture(e.pointerId);
   });
 
   canvas.addEventListener("click", async () => {
     await audioEngine.unlock();
     raycaster.setFromCamera(pointerNdc, camera);
+    const componentHits = raycaster.intersectObjects(componentHitboxes, false);
+    if (componentHits.length > 0) {
+      const component = componentHits[0].object;
+      const index = cellObjects.findIndex((obj) => obj.group === component.parent);
+      if (index >= 0) {
+        statusEl.textContent = `Inspeção: ${component.userData.componentName}`;
+        await focusCell(index, false);
+      }
+      return;
+    }
     const hits = raycaster.intersectObjects(breakerHitboxes, false);
     if (hits.length > 0) {
       const idx = hits[0].object.userData.cellIndex;
@@ -585,6 +965,7 @@
     const lookTargetX = camera.position.x + pointerScreen.x * 0.45;
     camera.lookAt(lookTargetX, 0.25, 0);
 
+    const elapsed = now * 0.001;
     cellObjects.forEach((obj) => {
       const desiredRotX = obj.energized ? -0.55 : 0.55;
       obj.leverPivot.rotation.x = THREE.MathUtils.lerp(
@@ -592,10 +973,28 @@
         desiredRotX,
         1 - Math.exp(-14 * dt)
       );
+      obj.powerDot.visible = obj.energized;
+      if (obj.energized) {
+        obj.powerDot.position.y = 1.82 + (0.5 + 0.5 * Math.sin(elapsed * 5 + obj.index)) * 0.48;
+      }
     });
 
-    const elapsed = now * 0.001;
     const energizedCount = cellObjects.filter((c) => c.energized).length;
+    const transformerLoad = energizedCount / Math.max(1, cellObjects.length);
+    powerTransformer.transformerLight.intensity = THREE.MathUtils.lerp(
+      powerTransformer.transformerLight.intensity,
+      transformerLoad * 1.8,
+      1 - Math.exp(-5 * dt)
+    );
+    powerTransformer.tankMaterial.emissiveIntensity = transformerLoad * 0.35;
+    powerTransformer.copperMaterial.emissiveIntensity = transformerLoad * 0.55;
+    powerTransformer.ceramicMaterial.emissiveIntensity = transformerLoad * 0.18;
+    powerTransformer.statusLightMaterial.emissiveIntensity = transformerLoad > 0
+      ? 0.7 + Math.sin(elapsed * 6) * 0.2
+      : 0;
+    powerTransformer.fanGroups.forEach((fanGroup) => {
+      fanGroup.rotation.z += dt * (0.25 + transformerLoad * 5.5);
+    });
     const hoverBoost = hoveredCellIndex !== null ? 0.45 : 0.0;
 
     // FFT reativo na célula de áudio
@@ -614,13 +1013,19 @@
 
     const bassBoost = audioEngine.isTrackPlaying() ? bands.bass * 0.65 : 0.0;
     const targetBoost = Math.min(1.8, 0.15 + energizedCount * 0.22 + hoverBoost + bassBoost);
+    const targetPower = energizedCount > 0 ? Math.min(1, 0.35 + energizedCount * 0.16) : 0;
+    const currentOrigin = selectedIndex === null ? 0.5 : cellObjects[selectedIndex].x / Math.max(MAX_X, 1);
 
     const bpMix = blueprint.update(dt);
-    busShader.update(dt, elapsed, targetBoost, bpMix);
+    busShader.update(dt, elapsed, targetBoost, bpMix, targetPower, currentOrigin);
 
     renderer.render(scene, camera);
   }
 
   refreshHudState();
+  const savedStates = JSON.parse(window.localStorage.getItem("rf-portfolio-energy") || "[]");
+  savedStates.forEach((state, index) => {
+    if (state) setCellEnergized(index, true, false);
+  });
   requestAnimationFrame(animate);
 })();

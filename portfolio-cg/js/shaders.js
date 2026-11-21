@@ -19,6 +19,8 @@
     uniform float uFlowSpeed;
     uniform float uPulseDensity;
     uniform float uBoost;
+    uniform float uPower;
+    uniform float uCurrentOrigin;
     uniform float uBlueprintMix;
     uniform vec3 uBaseColor;
     uniform vec3 uPulseColor;
@@ -38,7 +40,7 @@
       float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.5);
 
       // Propagação de impulsos ao longo do comprimento do barramento (vUv.x)
-      float phase = vUv.x * uPulseDensity - uTime * uFlowSpeed;
+      float phase = (vUv.x - uCurrentOrigin) * uPulseDensity - uTime * uFlowSpeed;
       float wave = 0.5 + 0.5 * sin(phase * 6.2831853);
       float sharpPulse = pow(wave, 7.0);
 
@@ -46,7 +48,7 @@
       float microPhase = vUv.x * (uPulseDensity * 2.5) - uTime * (uFlowSpeed * 1.45);
       float microPulse = pow(0.5 + 0.5 * sin(microPhase * 6.2831853), 12.0) * 0.35;
 
-      float totalPulse = clamp((sharpPulse + microPulse) * (0.45 + uBoost * 0.85), 0.0, 1.8);
+      float totalPulse = clamp((sharpPulse + microPulse) * (0.45 + uBoost * 0.85) * uPower, 0.0, 1.8);
 
       vec3 industrialBody = uBaseColor * diffuse + vec3(0.18, 0.24, 0.32) * fresnel;
       vec3 industrialLit = industrialBody + uPulseColor * totalPulse;
@@ -65,6 +67,8 @@
       uFlowSpeed: { value: options.flowSpeed ?? 0.32 },
       uPulseDensity: { value: options.pulseDensity ?? 6.0 },
       uBoost: { value: options.boost ?? 0.2 },
+      uPower: { value: 0.0 },
+      uCurrentOrigin: { value: 0.5 },
       uBlueprintMix: { value: 0.0 },
       uBaseColor: { value: new THREE.Color(options.baseColor ?? 0x854d0e) },
       uPulseColor: { value: new THREE.Color(options.pulseColor ?? 0x38bdf8) },
@@ -80,7 +84,7 @@
     return {
       material,
       uniforms,
-      update(dt, elapsedTime, targetBoost, blueprintMix) {
+      update(dt, elapsedTime, targetBoost, blueprintMix, targetPower, currentOrigin) {
         uniforms.uTime.value = elapsedTime;
         uniforms.uBlueprintMix.value = blueprintMix;
 
@@ -91,6 +95,16 @@
           1 - Math.exp(-8 * dt)
         );
         uniforms.uBoost.value = nextBoost;
+        uniforms.uPower.value = THREE.MathUtils.lerp(
+          uniforms.uPower.value,
+          targetPower,
+          1 - Math.exp(-5 * dt)
+        );
+        uniforms.uCurrentOrigin.value = THREE.MathUtils.lerp(
+          uniforms.uCurrentOrigin.value,
+          currentOrigin,
+          1 - Math.exp(-7 * dt)
+        );
 
         // Acelera ligeiramente o fluxo quando o barramento está mais carregado
         const speedTarget = (options.flowSpeed ?? 0.32) * (0.8 + nextBoost * 0.9);

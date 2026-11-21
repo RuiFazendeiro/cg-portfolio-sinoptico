@@ -11,10 +11,15 @@
     let audioElement = null;
     let mediaSource = null;
     let trackPlaying = false;
+    let proceduralPlaying = false;
+    let proceduralOscillators = [];
+    let proceduralGain = null;
+    let proceduralInterval = null;
+    let proceduralStep = 0;
     let unlocked = false;
 
     const fftSize = options.fftSize ?? 256;
-    const trackSrc = options.trackSrc ?? "assets/track.ogg";
+    const trackSrc = options.trackSrc ?? null;
 
     function init() {
       if (ctx) return;
@@ -61,7 +66,7 @@
       freqData = new Uint8Array(analyser.frequencyBinCount);
 
       audioElement = new Audio();
-      audioElement.src = trackSrc;
+      if (trackSrc) audioElement.src = trackSrc;
       audioElement.loop = true;
       audioElement.preload = "none";
 
@@ -72,6 +77,57 @@
       } catch (_) {
         // Se o ficheiro de áudio não existir ou falhar CORS/codec, o resto continua funcional
       }
+    }
+
+    function startProceduralMusic() {
+      if (!ctx || !analyser || proceduralPlaying) return;
+
+      proceduralGain = ctx.createGain();
+      proceduralGain.gain.value = 0.045;
+      proceduralGain.connect(analyser);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 1800;
+      filter.Q.value = 0.8;
+      filter.connect(proceduralGain);
+
+      const lead = ctx.createOscillator();
+      lead.type = "triangle";
+      lead.connect(filter);
+      lead.start();
+
+      const bass = ctx.createOscillator();
+      bass.type = "sine";
+      bass.connect(proceduralGain);
+      bass.start();
+
+      proceduralOscillators = [lead, bass];
+      proceduralPlaying = true;
+      proceduralStep = 0;
+
+      const notes = [220, 277.18, 329.63, 369.99, 329.63, 277.18, 246.94, 329.63];
+      const advance = () => {
+        if (!proceduralPlaying) return;
+        const now = ctx.currentTime;
+        const note = notes[proceduralStep % notes.length];
+        lead.frequency.setTargetAtTime(note, now, 0.025);
+        bass.frequency.setTargetAtTime(note / 2, now, 0.04);
+        proceduralStep += 1;
+      };
+      advance();
+      proceduralInterval = window.setInterval(advance, 260);
+    }
+
+    function stopProceduralMusic() {
+      if (!proceduralPlaying || !ctx) return;
+      proceduralPlaying = false;
+      if (proceduralInterval) window.clearInterval(proceduralInterval);
+      proceduralInterval = null;
+      proceduralOscillators.forEach((oscillator) => oscillator.stop());
+      proceduralOscillators = [];
+      if (proceduralGain) proceduralGain.disconnect();
+      proceduralGain = null;
     }
 
     async function unlock() {
@@ -132,14 +188,21 @@
       if (!audioElement) return false;
 
       if (active) {
+        if (!trackSrc) {
+          startProceduralMusic();
+          trackPlaying = proceduralPlaying;
+          return trackPlaying;
+        }
         try {
           await audioElement.play();
           trackPlaying = true;
         } catch (_) {
-          trackPlaying = false;
+          startProceduralMusic();
+          trackPlaying = proceduralPlaying;
         }
       } else {
         audioElement.pause();
+        stopProceduralMusic();
         trackPlaying = false;
       }
       return trackPlaying;

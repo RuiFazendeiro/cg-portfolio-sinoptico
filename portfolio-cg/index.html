@@ -7,7 +7,17 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <canvas id="scene-canvas"></canvas>
+  <canvas id="scene-canvas" aria-label="Quadro sinóptico 3D interativo"></canvas>
+
+  <section id="intro-overlay" class="intro-overlay" aria-labelledby="intro-title">
+    <div class="intro-content">
+      <span class="intro-kicker">RF / PORTFOLIO 2026</span>
+      <h2 id="intro-title">Um quadro que conta o percurso.</h2>
+      <p>Explore cinco células de trabalho. Energize um disjuntor para abrir o projeto e observar o sistema responder.</p>
+      <button id="enter-btn" class="intro-action" type="button">Entrar no quadro</button>
+      <span class="intro-hint">Scroll, arraste ou use A/D e as setas</span>
+    </div>
+  </section>
 
   <header class="hud-top">
     <div class="brand">
@@ -20,6 +30,8 @@
 
     <div class="hud-controls">
       <nav id="cell-nav" class="cell-nav" aria-label="Navegação entre células"></nav>
+      <button id="tour-btn" class="cell-btn" type="button" title="Iniciar visita automática">Visita</button>
+      <button id="all-off-btn" class="cell-btn" type="button" title="Desligar todas as células">Tudo OFF</button>
       <button id="audio-btn" class="cell-btn" type="button" title="Ativar motor de áudio procedural">Áudio: OFF</button>
       <button id="blueprint-btn" class="cell-btn" type="button" title="Alternar modo Blueprint (Tecla B)">[B] Blueprint</button>
       <select id="quality-select" class="cell-select" aria-label="Qualidade gráfica">
@@ -37,6 +49,7 @@
     </div>
     <h2 id="panel-title">Título</h2>
     <p id="panel-meta" class="panel-meta"></p>
+    <p id="panel-circuit" class="panel-circuit"></p>
     <p id="panel-summary" class="panel-summary"></p>
     <div class="panel-section">
       <h3>Papel e Contribuição</h3>
