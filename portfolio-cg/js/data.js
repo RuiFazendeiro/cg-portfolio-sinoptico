@@ -8,7 +8,7 @@ window.PORTFOLIO_CELLS = [
     summary:
       "Nó de monitorização de baixo consumo para aquisição de vibração e variáveis ambientais em equipamentos industriais, com escalonamento em tempo real e comunicação CAN Bus.",
     stack: ["STM32", "FreeRTOS", "CAN Bus", "MPU6050", "BME280", "KiCad"],
-    url: "https://ruifazendeiro.github.io/#embedded",
+    url: "https://github.com/RuiFazendeiro/Edge-Condition-Monitoring-Pod",
     accentColor: 0x38bdf8,
     visualProfile: "embedded",
     circuit: "Q-EMB-01 · 24 VDC / CAN"
