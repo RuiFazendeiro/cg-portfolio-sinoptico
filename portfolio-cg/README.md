@@ -31,7 +31,7 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 
 1. **Corrente no barramento:** shader GLSL proprio com pulsos animados, origem associada a celula selecionada e intensidade dependente do numero de celulas energizadas.
 2. **Modo Blueprint:** `EdgesGeometry` e materiais fantasma revelam a estrutura tecnica das pecas sem recorrer a modelos externos.
-3. **Transformador de potência:** modelo procedural de tanque, radiadores, buchas e ventiladores no fundo; a iluminação, emissão e rotação dos ventiladores respondem à carga dos quadros.
+3. **Bloom próprio:** extração de zonas luminosas, desfoque gaussiano separável e composição com tone mapping, sem EffectComposer ou bibliotecas adicionais.
 
 ## Conteudo
 
@@ -41,7 +41,7 @@ O estado dos disjuntores e guardado localmente no browser para que uma visita po
 
 ## Limites conhecidos
 
-O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O audio e sintetizado no browser e limita-se ao zumbido e aos cliques de interacao; nao usa ficheiros externos nem e apresentado como projeto musical do autor.
+O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O bloom fica desligado em baixa e usa meia resolução em média e alta. A telemetria indica o custo CPU aproximado das passagens de bloom; não é uma medição do tempo de execução da GPU. O audio e sintetizado no browser e limita-se ao zumbido e aos cliques de interacao; nao usa ficheiros externos nem e apresentado como projeto musical do autor.
 
 Para a nota técnica, registe o texto de telemetria visível no rodapé em baixa, média e alta qualidade, tanto no modo industrial como no modo Blueprint.
 

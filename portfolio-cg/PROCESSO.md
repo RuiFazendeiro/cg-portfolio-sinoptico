@@ -22,6 +22,15 @@
 
 Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, aguardar a câmara e a telemetria estabilizarem, anotar os três valores do rodapé e repetir com `B` para o modo Blueprint.
 
+## Fase 1 — Pipeline de render e bloom próprio
+
+- A cena é desenhada primeiro para um `WebGLRenderTarget`. O alvo usa `HalfFloatType` quando o contexto suporta renderização e filtragem half-float; caso contrário usa RGBA de 8 bits. Em WebGL 2 preserva antialiasing com até quatro amostras no alvo da cena.
+- O shader de extração seleciona os píxeis cujo canal mais intenso ultrapassa o limiar `0.78`. O desfoque gaussiano separável usa um raio de `1.35` píxeis da textura reduzida e dois alvos alternados para evitar ler e escrever na mesma textura.
+- A composição soma o brilho com intensidade `0.85`, aplica tone mapping ACES e converte o resultado linear para sRGB.
+- O preset baixo desliga o bloom; média e alta usam meia resolução, com duas e três iterações de blur, respetivamente. Assim há uma comparação sem bloom e o custo cresce de forma controlada.
+- A telemetria apresenta as chamadas da cena e dos passes e o tempo CPU aproximado de extração/blur. Esse tempo mede submissão de comandos WebGL no JavaScript, não o tempo GPU, que é assíncrono.
+- A validação estática passou. A verificação visual de LEDs/HMI, ausência de flicker e redimensionamento tem de ser feita no browser; o ambiente desta sessão não disponibiliza browser para medir o resultado visual nem os tempos reais.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.

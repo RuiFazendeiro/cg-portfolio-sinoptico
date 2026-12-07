@@ -43,6 +43,8 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "default" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  const bloomPipeline = window.PortfolioBloom.createBloomPipeline(renderer);
+  bloomPipeline.setQuality(qualitySelect ? qualitySelect.value : "medium");
 
   const blueprint = window.PortfolioShaders.createBlueprintController(scene);
   const busShader = window.PortfolioShaders.createBusCurrentShaderMaterial({
@@ -778,6 +780,7 @@
       hmiTextureScale = 1.0;
     }
     renderer.setSize(window.innerWidth, window.innerHeight);
+    bloomPipeline.setQuality(preset);
     cellObjects.forEach((obj) => refreshHmi(obj));
   }
 
@@ -892,6 +895,7 @@
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    bloomPipeline.setSize();
   });
 
   // Telemetria real
@@ -906,6 +910,7 @@
     const rawDt = now - prevTime;
     prevTime = now;
     const dt = Math.min(rawDt / 1000, 0.05);
+    let updateTelemetry = false;
 
     smoothedFrameMs = THREE.MathUtils.lerp(smoothedFrameMs, Math.min(rawDt, 100), 0.15);
     frameCounter++;
@@ -914,10 +919,7 @@
       currentFps = Math.round((frameCounter * 1000) / fpsAccumTime);
       frameCounter = 0;
       fpsAccumTime = 0;
-      if (telemetryEl) {
-        const calls = renderer.info.render.calls;
-        telemetryEl.textContent = `${currentFps} FPS · ${smoothedFrameMs.toFixed(1)} ms · ${calls} draws`;
-      }
+      updateTelemetry = true;
     }
 
     const moveSpeed = 7.5 * dt;
@@ -983,7 +985,14 @@
     const bpMix = blueprint.update(dt);
     busShader.update(dt, elapsed, targetBoost, bpMix, targetPower, currentOrigin);
 
-    renderer.render(scene, camera);
+    const renderStats = bloomPipeline.render(scene, camera);
+    if (updateTelemetry && telemetryEl) {
+      const bloomCost = renderStats.bloomEnabled
+        ? `${renderStats.bloomCostMs.toFixed(2)} ms CPU`
+        : "OFF · 0.00 ms";
+      telemetryEl.textContent =
+        `${currentFps} FPS · ${smoothedFrameMs.toFixed(1)} ms · ${renderStats.drawCalls} draws · Bloom ${bloomCost}`;
+    }
   }
 
   refreshHudState();
