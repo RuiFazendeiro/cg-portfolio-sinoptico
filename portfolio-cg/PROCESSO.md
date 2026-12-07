@@ -1,7 +1,7 @@
 # Registo do Processo — Quadro Sinóptico 3D
 
 ## Decisão de Arquitetura e Âmbito
-- **Metáfora escolhida:** Quadro sinóptico / subestação modular com 5 células, ligando a identidade de eletrotecnia e desenho técnico a projetos de engenharia informática, embebidos, IoT e produção musical.
+- **Metáfora escolhida:** Quadro sinóptico / subestação modular com 5 células, ligando a identidade de eletrotecnia e desenho técnico a projetos de engenharia informática, IoT, CAD e experiência técnica.
 - **Porque não usei modelos 3D externos nem mundos abertos complexos:** com disponibilidade limitada e necessidade de correr fluido num portátil comum dentro de um pacote `.zip` leve, optei por geometria procedural em Three.js r160, shaders GLSL próprios e Web Audio API. Priorizei três destaques técnicos explicáveis em vez de acumular vários projetos ou cenários pesados.
 
 ## O Que Correu Mal / Becoss Sem Saída
@@ -12,7 +12,6 @@
 
 ## Próximos Passos Antes da Entrega (14 de dezembro)
 - Registar medições comparativas (FPS, ms/frame e *draw calls*) entre modos de qualidade e entre vista industrial e modo *Blueprint* para redigir as três notas técnicas de meia página.
-- Substituir as âncoras provisórias de `js/data.js` pelos URLs públicos finais dos projetos.
 - Gravar o vídeo de 60–90 segundos e testar o `.zip` limpo com o comando documentado no `README.md`.
 
 ## Refinamentos implementados
@@ -26,6 +25,7 @@
 - Tornei os módulos frontais inspecionáveis, acrescentei visita automática, teclas numéricas, desligamento global e persistência local do estado.
 - A energização passou a ter uma resposta física contínua: manípulo, LED, luz local, HMI, ponto de corrente no riser e pulso no barramento respondem em conjunto.
 - Modelei um transformador de potência procedural no fundo da sala, com tanque, radiadores, buchas, ventiladores e placa `TR-01`; a carga acumulada dos quadros controla a sua luz, emissão e ventilação.
+- Atualizei as fichas com projetos do portefólio profissional e experiência em CAD/eletrotecnia, ensaios, diagnóstico e trabalho de campo. Acrescentei o Edge Condition Monitoring Pod como projeto ongoing, com ligação ao repositório do firmware. O áudio procedural mantém-se como feedback da interação, sem representar produção musical como experiência profissional.
 
 ## Registo da Sessão — 21 de novembro de 2026
 
@@ -36,7 +36,7 @@ Nesta sessão refinei o portefólio do ponto de vista da experiência final e da
 - Acrescentei navegação horizontal por toque, regras responsivas para o HUD e reposicionamento do painel em ecrãs pequenos.
 - Implementei uma corrente de barramento controlada por `uPower` e `uCurrentOrigin`, em vez de um pulso meramente decorativo.
 - Modelei proceduralmente calhas DIN, canaletas, parafusos, bancos de módulos, bornes, cabos, etiquetas e indicadores para aproximar os quadros de equipamentos reais.
-- Criei cinco perfis físicos: `embedded`, `data`, `energy`, `distribution` e `audio`, com larguras, acabamentos e módulos distintos.
+- Criei perfis físicos (`embedded`, `data`, `energy`, `distribution` e `audio`), com larguras, acabamentos e módulos distintos.
 - Tornei os módulos frontais selecionáveis e associei cada quadro a um código técnico de circuito, como `QGBT-04` e `PLC-OBRA-02`.
 - Adicionei teclas `1–5`, visita automática com `V`, desligamento global com `O` e persistência local do estado dos disjuntores.
 - Adicionei um ponto luminoso animado em cada riser para tornar visível a subida de corrente durante a energização.
@@ -52,6 +52,5 @@ Nesta sessão refinei o portefólio do ponto de vista da experiência final e da
 
 ### Estado para retomar
 
-- Falta substituir as âncoras de demonstração em `js/data.js` pelos URLs públicos finais dos projetos.
 - Falta recolher medições comparativas de FPS, milissegundos por frame e draw calls para as notas técnicas.
 - Falta gravar o vídeo de 60–90 segundos e testar o `.zip` final num diretório limpo.

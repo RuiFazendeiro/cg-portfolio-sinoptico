@@ -24,25 +24,25 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 - Tecla `O` ou botão `Tudo OFF`: desligar todas as células.
 - Tecla B: alternar o modo Blueprint.
 - ESC: fechar a ficha.
-- Audio: ativar o zumbido procedural e a sequencia sintetizada da celula de audio.
+- Audio: ativar o zumbido procedural e a sequencia sintetizada da interacao.
 - Qualidade: escolher baixa, media ou alta.
 
 ## Destaques tecnicos
 
 1. **Corrente no barramento:** shader GLSL proprio com pulsos animados, origem associada a celula selecionada e intensidade dependente do numero de celulas energizadas.
 2. **Modo Blueprint:** `EdgesGeometry` e materiais fantasma revelam a estrutura tecnica das pecas sem recorrer a modelos externos.
-3. **Audio e FFT:** Web Audio API com zumbido de 50 Hz, clique de disjuntor, sequencia procedural e visualizacao de bandas no HMI.
+3. **Audio procedural:** Web Audio API com zumbido de 50 Hz, clique de disjuntor e sequencia sintetizada para acompanhar a interacao.
 4. **Transformador de potência:** modelo procedural de tanque, radiadores, buchas e ventiladores no fundo; a iluminação, emissão e rotação dos ventiladores respondem à carga dos quadros.
 
 ## Conteudo
 
-As cinco fichas representam trabalho em sistemas embebidos, software e dados, IoT e energia, CAD/eletrotecnia e producao musical. Os destinos online configurados em `js/data.js` usam secoes correspondentes no portfolio do autor e devem ser atualizados para repositorios ou demos publicos finais antes da submissao.
+As cinco fichas apresentam quatro projetos — painel eletrico IoT, ferramenta interna de gestao documental, subestacao parametrica e o projeto ongoing Edge Condition Monitoring Pod — e uma sintese da experiencia profissional em CAD/eletrotecnia, ensaios, diagnostico e trabalho de campo. Os destinos configurados em `js/data.js` apontam para as paginas dos projetos, o repositorio de firmware e o perfil profissional do autor.
 
 O estado dos disjuntores e guardado localmente no browser para que uma visita possa ser retomada. O modo de visita automática foi criado para facilitar a gravação do vídeo de entrega.
 
 ## Limites conhecidos
 
-O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O audio procedural e intencionalmente autonomo e nao depende de um ficheiro externo.
+O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O audio procedural e intencionalmente autonomo e nao depende de um ficheiro externo; serve como feedback da interacao, nao como projeto musical do autor.
 
 Para a nota técnica, registe o texto de telemetria visível no rodapé em baixa, média e alta qualidade, tanto no modo industrial como no modo Blueprint.
 

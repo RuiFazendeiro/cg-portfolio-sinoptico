@@ -1,73 +1,72 @@
 window.PORTFOLIO_CELLS = [
   {
     id: "cell-01",
-    code: "CÉLULA 01 · EMBEDDED",
-    title: "Edge Condition Monitoring Pod",
-    period: "2026",
-    role: "Arquitetura de firmware, integração de sensores, barramento CAN e desenho de PCB.",
+    code: "CÉLULA 01 · IOT & ENERGIA",
+    title: "IoT Smart Electrical Panel",
+    period: "Projeto RVCC · Distinção",
+    role: "Conceção de um painel inteligente com ESP32-S3 e desenvolvimento de firmware para telemetria Modbus e gestão autónoma de cargas.",
     summary:
-      "Nó de monitorização de baixo consumo para aquisição de vibração e variáveis ambientais em equipamentos industriais, com escalonamento em tempo real e comunicação CAN Bus.",
-    stack: ["STM32", "FreeRTOS", "CAN Bus", "MPU6050", "BME280", "KiCad"],
-    url: "https://github.com/RuiFazendeiro/Edge-Condition-Monitoring-Pod",
+      "Sistema de gestão energética de borda que recolhe telemetria em tempo real e desliga cargas de forma autónoma para prevenir disparos do disjuntor.",
+    stack: ["ESP32-S3", "Modbus", "Telemetria em tempo real", "Gestão de cargas"],
+    url: "https://ruifazendeiro.github.io/projects/smart-panel.html",
     accentColor: 0x38bdf8,
-    visualProfile: "embedded",
-    circuit: "Q-EMB-01 · 24 VDC / CAN"
+    visualProfile: "energy",
+    circuit: "Q-IOT-01 · ESP32-S3 / MODBUS"
   },
   {
     id: "cell-02",
     code: "CÉLULA 02 · SOFTWARE & DADOS",
-    title: "Aplicação de Gestão de Obra",
-    period: "2026",
-    role: "Modelação de dados, arquitetura aplicacional e orientação técnica em contexto de estágio.",
+    title: "Matelfe Gest — Indexador de Desenhos",
+    period: "Ferramenta interna · Matelfe",
+    role: "Desenvolvimento de uma aplicação local para indexar e consultar desenhos CAD, com base de dados SQL.",
     summary:
-      "Sistema interno para registo e acompanhamento de operações em obra, estruturado com persistência relacional e fluxos de trabalho orientados a documentação técnica.",
-    stack: ["Python", "SQLite", "Modelação Relacional", "PMBOK"],
-    url: "https://ruifazendeiro.github.io/#software-dados",
+      "Ferramenta de otimização de fluxos de trabalho e gestão documental que reduziu o tempo entre desenho e produção e eliminou erros de rastreio.",
+    stack: ["Python", "Streamlit", "SQL", "Gestão documental"],
+    url: "https://ruifazendeiro.github.io/projects/matelfe-gest.html",
     accentColor: 0x22c55e,
     visualProfile: "data",
-    circuit: "PLC-OBRA-02 · 230 VAC / LAN"
+    circuit: "MATELFE GEST · PYTHON / SQL"
   },
   {
     id: "cell-03",
-    code: "CÉLULA 03 · IOT & ENERGIA",
-    title: "Automação de Termoacumulador Solar",
-    period: "2026",
-    role: "Planeamento de automação, análise de perfil de consumo e integração de telemetria.",
+    code: "CÉLULA 03 · CAD PARAMÉTRICO",
+    title: "Compact Substation Design",
+    period: "Projeto de engenharia",
+    role: "Modelação de uma subestação compacta paramétrica em SolidWorks, com variáveis globais e equações.",
     summary:
-      "Controlo temporizado e medição de potência em resistência de apoio de sistema solar térmico através de disjuntor inteligente em calha DIN.",
-    stack: ["Disjuntor DIN Wi-Fi", "Telemetria Energética", "Eficiência"],
-    url: "https://ruifazendeiro.github.io/#iot-energia",
+      "Conjunto 3D configurável para adaptar o projeto a diferentes clientes. O fluxo de reconstrução dinâmica reduz em mais de 70% o tempo de configuração, mantendo tolerâncias de fabrico.",
+    stack: ["SolidWorks", "Modelação paramétrica", "Equações", "Projeto de produto"],
+    url: "https://ruifazendeiro.github.io/projects/compact-substation.html",
     accentColor: 0xf59e0b,
-    visualProfile: "energy",
-    circuit: "Q-ENER-03 · 230 VAC / K1"
+    visualProfile: "distribution",
+    circuit: "PT COMPACTO · SOLIDWORKS"
   },
   {
     id: "cell-04",
-    code: "CÉLULA 04 · CAD & ELETROTECNIA",
-    title: "Postos de Transformação e Quadros",
-    period: "2025–2026",
-    role: "Desenho técnico, implantação e documentação de instalações e equipamentos elétricos.",
+    code: "CÉLULA 04 · EXPERIÊNCIA TÉCNICA",
+    title: "Ensaios, Diagnóstico e Trabalho de Campo",
+    period: "2016–2025 · funções selecionadas",
+    role: "Técnico de laboratório elétrico e CAD na Yazaki; técnico IT de campo na Verifone; CAD e topografia na BC Engenharia; assistente de engenharia na MyProject.",
     summary:
-      "Desenvolvimento de peças desenhadas, esquemas e modelação mecânica/elétrica em contexto profissional de engenharia e eletrotecnia.",
-    stack: ["AutoCAD", "SolidWorks", "Esquemas Técnicos", "Eletrotecnia"],
-    url: "https://ruifazendeiro.github.io/#cad-eletrotecnia",
-    accentColor: 0xa78bfa,
-    visualProfile: "distribution",
-    circuit: "QGBT-04 · 400 VAC / F1-F6"
+      "Experiência em ensaios elétricos e ambientais de cablagens automóveis, desenho de jigs, reparação e configuração de terminais POS, levantamentos topográficos e desenho técnico de edifícios.",
+    stack: ["SolidWorks", "AutoCAD", "ArcGIS", "Instrumentação elétrica", "Diagnóstico eletrónico"],
+    url: "https://www.linkedin.com/in/rfazendeiro/",
+    accentColor: 0xf472b6,
+    visualProfile: "embedded",
+    circuit: "LAB / POS · ENSAIOS / DIAGNÓSTICO"
   },
   {
     id: "cell-05",
-    code: "CÉLULA 05 · ÁUDIO & SINAL",
-    title: "Produção Musical e Síntese",
-    period: "Contínuo",
-    role: "Composição, arranjo, programação de pianos elétricos e processamento de áudio.",
+    code: "CÉLULA 05 · EMBEDDED",
+    title: "Edge Condition Monitoring Pod",
+    period: "Ongoing · em desenvolvimento",
+    role: "Desenvolvimento do firmware do sistema de monitorização de condição.",
     summary:
-      "Produções originais em ambiente DAW com foco em harmonia, timbres de piano elétrico e análise FFT em tempo real via Web Audio API.",
-    stack: ["Ableton Live", "Rhodes / Wurlitzer", "Web Audio API"],
-    url: "https://ruifazendeiro.github.io/#audio-sinal",
-    accentColor: 0xf472b6,
-    isAudioCell: true,
-    visualProfile: "audio",
-    circuit: "DSP-05 · LINE / FFT"
+      "Projeto em curso. O código-fonte do firmware e a sua evolução estão disponíveis no repositório do projeto.",
+    stack: ["Firmware", "Sistemas embebidos", "Monitorização de condição"],
+    url: "https://github.com/RuiFazendeiro/Edge-Condition-Monitoring-Pod",
+    accentColor: 0x38bdf8,
+    visualProfile: "embedded",
+    circuit: "EDGE-05 · FIRMWARE / MONITORIZAÇÃO"
   }
 ];
