@@ -50,6 +50,14 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - Corrigi um ecrã preto causado pela compilação dos materiais Blueprint: o chunk `worldpos_vertex` só declara `worldPosition` quando certas opções de material estão ativas. O shader calcula agora a posição de mundo numa variável própria, incluindo as transformações opcionais de instancing e batching.
 - A compilação dos shaders e a continuidade visual/reversibilidade ainda precisam de ser confirmadas num browser WebGL.
 
+## Fase 4 — Diagrama sinóptico na parede
+
+- Desenhei um esquema unifilar procedural numa `CanvasTexture`: transformador, barramento principal, cinco disjuntores e cinco cargas. O painel está atrás e acima do quadro para continuar legível sem esconder as células.
+- Cada ramal, símbolo de carga e estado do cabeçalho lê diretamente `cellObjects[].energized`. Os condutores ativos recebem traços animados; quando nenhuma célula está ligada, o painel apresenta um alarme pulsante.
+- A textura tem `2048 × 224` píxeis e é redesenhada apenas quando o estado muda ou no intervalo do preset: baixa `120 ms`, média `66,7 ms` e alta `50 ms`. O pulso percorre o diagrama a `54 px/s`; a textura e os símbolos não dependem de recursos externos.
+- A atualização reduzida em baixa limita o custo de CPU e de transferência da textura; média/alta tornam o fluxo mais suave. O painel acrescenta uma malha e uma chamada de desenho.
+- `node --check`, `git diff --check`, o carregamento HTTP e um teste com contexto Canvas simulado passaram; o teste confirmou os cinco ramais, a contagem ligada e o alarme. A legibilidade e a posição final na câmara ainda devem ser confirmadas visualmente no browser.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.

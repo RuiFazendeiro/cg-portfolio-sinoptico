@@ -1,6 +1,6 @@
 # Quadro Sinoptico 3D
 
-Portfolio interativo de computacao grafica construido para a segunda avaliacao. A navegacao acontece num quadro eletrico modular: cada celula representa uma area de trabalho e a sua ativacao altera a luz, o estado do HMI, o som e a corrente visual do barramento.
+Portfolio interativo de computacao grafica construido para a segunda avaliacao. A navegacao acontece num quadro eletrico modular: cada celula representa uma area de trabalho e a sua ativacao altera a luz, o estado do HMI, o som, a corrente visual do barramento e o diagrama unifilar da parede traseira.
 
 ## Como correr
 
@@ -37,7 +37,7 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 
 As cinco fichas apresentam quatro projetos — painel eletrico IoT, ferramenta interna de gestao documental, subestacao parametrica e o projeto ongoing Edge Condition Monitoring Pod — e uma sintese da experiencia profissional em CAD/eletrotecnia, ensaios, diagnostico e trabalho de campo. Os destinos configurados em `js/data.js` apontam para as paginas dos projetos, o repositorio de firmware e o perfil profissional do autor.
 
-O estado dos disjuntores e guardado localmente no browser para que uma visita possa ser retomada. O modo de visita automática foi criado para facilitar a gravação do vídeo de entrega.
+O estado dos disjuntores e guardado localmente no browser para que uma visita possa ser retomada. O diagrama na parede acompanha esses estados e assinala quando todas as cargas estao desligadas. O modo de visita automática foi criado para facilitar a gravação do vídeo de entrega.
 
 ## Limites conhecidos
 

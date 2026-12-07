@@ -82,6 +82,194 @@
   gridHelper.position.set(MAX_X * 0.5, -1.63, 0);
   scene.add(gridHelper);
 
+  function createSynopticDiagram() {
+    const diagramCanvas = document.createElement("canvas");
+    diagramCanvas.width = 2048;
+    diagramCanvas.height = 224;
+    const ctx = diagramCanvas.getContext("2d");
+    if (!ctx) throw new Error("Não foi possível criar a textura do diagrama sinóptico.");
+
+    const texture = new THREE.CanvasTexture(diagramCanvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+
+    const width = MAX_X + 4;
+    const height = width * diagramCanvas.height / diagramCanvas.width;
+    const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    panel.position.set(MAX_X * 0.5, 4.1, -6.15);
+    scene.add(panel);
+
+    const redrawIntervals = { low: 0.12, medium: 1 / 15, high: 1 / 20 };
+    let redrawInterval = redrawIntervals.medium;
+    let lastDrawTime = -Infinity;
+    let lastSignature = "";
+
+    // O fluxo é desenhado como traços móveis sobre os condutores que estão ligados.
+    function drawWire(points, energized, time, lineWidth = 3) {
+      ctx.beginPath();
+      points.forEach(([x, y], index) => {
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = energized ? "#48d9f2" : "#33485c";
+      ctx.setLineDash([]);
+      ctx.stroke();
+
+      if (energized) {
+        ctx.save();
+        ctx.strokeStyle = "#e0fbff";
+        ctx.lineWidth = Math.max(1, lineWidth * 0.55);
+        ctx.setLineDash([12, 20]);
+        ctx.lineDashOffset = -((time * 54) % 32);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function draw(cells, time) {
+      const energizedCount = cells.filter((cell) => cell.energized).length;
+      const feedActive = energizedCount > 0;
+      const flow = time;
+      const background = ctx.createLinearGradient(0, 0, 0, diagramCanvas.height);
+      background.addColorStop(0, "#111e2c");
+      background.addColorStop(1, "#09121c");
+      ctx.clearRect(0, 0, diagramCanvas.width, diagramCanvas.height);
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, diagramCanvas.width, diagramCanvas.height);
+
+      ctx.strokeStyle = "#42586b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 10, diagramCanvas.width - 24, diagramCanvas.height - 20);
+      ctx.fillStyle = "#dbeafe";
+      ctx.font = "600 18px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("ESQUEMA UNIFILAR · 400 / 230 V", 30, 34);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = feedActive ? "#7ce8f7" : "#fb7185";
+      ctx.font = "600 16px monospace";
+      const status = feedActive
+        ? `SISTEMA ENERGIZADO · ${energizedCount}/5 CARGAS`
+        : "ALARME · TODAS AS CARGAS DESLIGADAS";
+      ctx.fillText(status, diagramCanvas.width - 32, 34);
+
+      const transformerX = 132;
+      const transformerY = 116;
+      const busY = 72;
+      const busStart = 280;
+      const busEnd = diagramCanvas.width - 34;
+      const conductors = feedActive;
+
+      drawWire([[28, transformerY], [101, transformerY]], conductors, flow);
+      drawWire([[163, transformerY], [busStart, transformerY], [busStart, busY]], conductors, flow);
+      ctx.strokeStyle = conductors ? "#48d9f2" : "#33485c";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(transformerX - 15, transformerY, 15, 0, Math.PI * 2);
+      ctx.arc(transformerX + 15, transformerY, 15, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(transformerX, transformerY - 19);
+      ctx.lineTo(transformerX, transformerY + 19);
+      ctx.stroke();
+      ctx.fillStyle = "#a9bdcf";
+      ctx.textAlign = "center";
+      ctx.font = "12px monospace";
+      ctx.fillText("TR-01", transformerX, 153);
+
+      drawWire([[busStart, busY], [busEnd, busY]], conductors, flow, 4);
+      ctx.fillStyle = "#a9bdcf";
+      ctx.textAlign = "right";
+      ctx.font = "12px monospace";
+      ctx.fillText("BARRAMENTO PRINCIPAL", busEnd - 12, 58);
+
+      cells.forEach((cell, index) => {
+        const x = 390 + index * 330;
+        const active = Boolean(cell.energized);
+        ctx.fillStyle = active ? "#b9f5ff" : "#8497aa";
+        ctx.textAlign = "center";
+        ctx.font = "600 13px monospace";
+        ctx.fillText(`QF-0${index + 1}`, x, 56);
+
+        drawWire([[x, busY], [x, 91]], active, flow, 3);
+        ctx.fillStyle = "#0b1420";
+        ctx.strokeStyle = active ? "#7ce8f7" : "#8192a3";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, 93, 4, 0, Math.PI * 2);
+        ctx.arc(x, 111, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, 93);
+        ctx.lineTo(active ? x : x + 12, active ? 111 : 102);
+        ctx.stroke();
+
+        drawWire([[x, 115], [x, 143]], active, flow, 3);
+        ctx.beginPath();
+        ctx.arc(x, 157, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = active ? "#7ce8f7" : "#8192a3";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - 6, 151);
+        ctx.lineTo(x + 6, 163);
+        ctx.moveTo(x + 6, 151);
+        ctx.lineTo(x - 6, 163);
+        ctx.stroke();
+        ctx.fillStyle = active ? "#b9f5ff" : "#8497aa";
+        ctx.font = "11px monospace";
+        ctx.fillText(`CARGA 0${index + 1}`, x, 184);
+      });
+
+      if (!feedActive) {
+        const pulse = 0.62 + 0.28 * (0.5 + 0.5 * Math.sin(time * 4));
+        ctx.globalAlpha = pulse;
+      }
+      ctx.fillStyle = feedActive ? "#14323d" : "#421e2a";
+      ctx.fillRect(24, 195, diagramCanvas.width - 48, 18);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = feedActive ? "#8deaf5" : "#fda4af";
+      ctx.textAlign = "center";
+      ctx.font = "600 11px monospace";
+      ctx.fillText(
+        feedActive ? "FLUXO ACOMPANHA OS DISJUNTORES ATIVOS" : "SEM CARGAS LIGADAS — VERIFICAR DISJUNTORES",
+        diagramCanvas.width / 2,
+        208
+      );
+    }
+
+    function setQuality(preset) {
+      if (!Object.prototype.hasOwnProperty.call(redrawIntervals, preset)) {
+        throw new RangeError(`Preset do diagrama desconhecido: ${preset}`);
+      }
+      redrawInterval = redrawIntervals[preset];
+      lastDrawTime = -Infinity;
+    }
+
+    function update(cells, time) {
+      const signature = cells.map((cell) => Number(Boolean(cell.energized))).join("");
+      if (signature === lastSignature && time - lastDrawTime < redrawInterval) return;
+      draw(cells, time);
+      texture.needsUpdate = true;
+      lastSignature = signature;
+      lastDrawTime = time;
+    }
+
+    draw(cellsData.map(() => ({ energized: false })), 0);
+    texture.needsUpdate = true;
+    return { setQuality, update };
+  }
+
+  const synopticDiagram = createSynopticDiagram();
+  synopticDiagram.setQuality(qualitySelect ? qualitySelect.value : "medium");
+
   // Barramento principal superior
   const busMat = new THREE.MeshStandardMaterial({
     color: 0xb45309,
@@ -835,6 +1023,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     bloomPipeline.setQuality(preset);
     currentSystem.setQuality(preset);
+    synopticDiagram.setQuality(preset);
     cellObjects.forEach((obj) => refreshHmi(obj));
   }
 
@@ -1041,6 +1230,7 @@
     const blueprintState = blueprint.update(dt);
     busShader.update(dt, elapsed, targetBoost, blueprintState, targetPower, currentOrigin);
     currentSystem.update(dt, elapsed, cellObjects, blueprintState);
+    synopticDiagram.update(cellObjects, elapsed);
 
     const renderStats = bloomPipeline.render(scene, camera);
     if (updateTelemetry && telemetryEl) {
