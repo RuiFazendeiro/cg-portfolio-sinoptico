@@ -4,7 +4,7 @@ Portfolio interativo de computacao grafica construido para a segunda avaliacao. 
 
 ## Como correr
 
-Requer um browser atual com WebGL, Web Audio API e suporte a ES6.
+Requer um browser atual com WebGL e suporte a JavaScript ES6. A Web Audio API é opcional: a experiência visual funciona sem áudio.
 
 ```bash
 cd portfolio-cg
@@ -18,21 +18,20 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 - Scroll, A/D ou setas: percorrer as celulas.
 - Arrastar horizontalmente no telemovel: navegar no quadro.
 - Clique numa celula: aproximar, abrir a ficha e energizar o disjuntor.
-- Clique num modulo `I/O`, `PLC`, `K1`, `F` ou `DSP`: inspecionar diretamente esse componente.
+- Clique num modulo `I/O`, `PLC`, `K1` ou `F`: inspecionar diretamente esse componente.
 - Teclas `1` a `5`: saltar para uma célula.
 - Tecla `V` ou botão `Visita`: iniciar/parar uma visita automática.
 - Tecla `O` ou botão `Tudo OFF`: desligar todas as células.
 - Tecla B: alternar o modo Blueprint.
 - ESC: fechar a ficha.
-- Audio: ativar o zumbido procedural e a sequencia sintetizada da interacao.
+- Audio: ativar o zumbido procedural de 50 Hz e os cliques dos disjuntores.
 - Qualidade: escolher baixa, media ou alta.
 
-## Destaques tecnicos
+## Possiveis destaques (a confirmar na entrega)
 
 1. **Corrente no barramento:** shader GLSL proprio com pulsos animados, origem associada a celula selecionada e intensidade dependente do numero de celulas energizadas.
 2. **Modo Blueprint:** `EdgesGeometry` e materiais fantasma revelam a estrutura tecnica das pecas sem recorrer a modelos externos.
-3. **Audio procedural:** Web Audio API com zumbido de 50 Hz, clique de disjuntor e sequencia sintetizada para acompanhar a interacao.
-4. **Transformador de potência:** modelo procedural de tanque, radiadores, buchas e ventiladores no fundo; a iluminação, emissão e rotação dos ventiladores respondem à carga dos quadros.
+3. **Transformador de potência:** modelo procedural de tanque, radiadores, buchas e ventiladores no fundo; a iluminação, emissão e rotação dos ventiladores respondem à carga dos quadros.
 
 ## Conteudo
 
@@ -42,7 +41,7 @@ O estado dos disjuntores e guardado localmente no browser para que uma visita po
 
 ## Limites conhecidos
 
-O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O audio procedural e intencionalmente autonomo e nao depende de um ficheiro externo; serve como feedback da interacao, nao como projeto musical do autor.
+O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O audio e sintetizado no browser e limita-se ao zumbido e aos cliques de interacao; nao usa ficheiros externos nem e apresentado como projeto musical do autor.
 
 Para a nota técnica, registe o texto de telemetria visível no rodapé em baixa, média e alta qualidade, tanto no modo industrial como no modo Blueprint.
 

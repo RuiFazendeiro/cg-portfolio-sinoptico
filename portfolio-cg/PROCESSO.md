@@ -4,10 +4,28 @@
 - **Metáfora escolhida:** Quadro sinóptico / subestação modular com 5 células, ligando a identidade de eletrotecnia e desenho técnico a projetos de engenharia informática, IoT, CAD e experiência técnica.
 - **Porque não usei modelos 3D externos nem mundos abertos complexos:** com disponibilidade limitada e necessidade de correr fluido num portátil comum dentro de um pacote `.zip` leve, optei por geometria procedural em Three.js r160, shaders GLSL próprios e Web Audio API. Priorizei três destaques técnicos explicáveis em vez de acumular vários projetos ou cenários pesados.
 
+## Fase 0 — Base e correções
+
+- Removi os caminhos sem utilização para música procedural e análise FFT: não existia uma célula de áudio nos dados, pelo que o visualizador HMI e o controlo musical não podiam ser alcançados. Mantive o zumbido de 50 Hz e os cliques dos disjuntores.
+- A roda do rato sobre o painel de projeto deixa agora o scroll do painel funcionar e não altera a posição da câmara.
+- O README fica limitado a três possíveis destaques; a escolha final será feita depois das restantes fases.
+- A telemetria já existente apresenta FPS, ms/frame e chamadas de desenho. A tabela abaixo é o registo de base a preencher com medições reais, após estabilizar a cena em cada combinação. Não foi possível recolher valores nesta sessão porque o ambiente de desenvolvimento não tem um browser instalado; não foram estimados nem inventados resultados.
+
+| Qualidade | Modo | FPS | ms/frame | Draw calls |
+| --- | --- | ---: | ---: | ---: |
+| Baixa | Industrial | A medir | A medir | A medir |
+| Baixa | Blueprint | A medir | A medir | A medir |
+| Média | Industrial | A medir | A medir | A medir |
+| Média | Blueprint | A medir | A medir | A medir |
+| Alta | Industrial | A medir | A medir | A medir |
+| Alta | Blueprint | A medir | A medir | A medir |
+
+Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, aguardar a câmara e a telemetria estabilizarem, anotar os três valores do rodapé e repetir com `B` para o modo Blueprint.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.
-3. **Frequência de redesenho do `CanvasTexture` com FFT:** redesenhar uma textura de canvas a cada frame completo (60 FPS) durante a análise de áudio desperdiça tempo de CPU e largura de banda de upload de textura. Limitei a atualização visual da célula de áudio a intervalos (~75 ms) e defini um tamanho de janela FFT curto (`fftSize = 256`) para resposta rítmica rápida sem sobrecarregar o browser.
+3. **Protótipo de áudio/FFT sem destino:** a análise FFT, a sequência musical e o visualizador HMI ficaram sem uma célula associada depois de os dados do portefólio mudarem. Na Fase 0 removi esse código morto; mantive apenas o zumbido e os cliques que continuam ligados à interação.
 4. **Custo de `EdgesGeometry` e resolução em portáteis:** gerar arestas em todas as malhas e usar `devicePixelRatio` sem limite pode pesar em máquinas modestas; por isso adicionei um seletor de qualidade (*Baixa / Média / Alta*) e leitura direta de FPS, *frametime* e *draw calls* (`renderer.info.render.calls`).
 
 ## Próximos Passos Antes da Entrega (14 de dezembro)
@@ -19,7 +37,7 @@
 - Acrescentei uma entrada guiada com a metáfora do quadro e instruções curtas de navegação.
 - A corrente do barramento deixou de pulsar como decoração permanente: agora depende de células energizadas e desloca a origem do pulso para a célula selecionada.
 - Adicionei navegação horizontal por toque e regras responsivas para o HUD e o painel de projeto.
-- O áudio tem uma sequência procedural de fallback, por isso a demonstração de FFT não depende de um ficheiro externo.
+- O áudio procedural fornece apenas zumbido e cliques, sem depender de ficheiros externos.
 - Criei `README.md` e `DECLARACAO.md` com execução, controlos, autoria, ferramentas e licenças.
 - Reforcei a leitura de quadro elétrico com calhas DIN, canaletas, bornes, cablagem, etiquetas e módulos específicos por área.
 - Tornei os módulos frontais inspecionáveis, acrescentei visita automática, teclas numéricas, desligamento global e persistência local do estado.
@@ -36,11 +54,11 @@ Nesta sessão refinei o portefólio do ponto de vista da experiência final e da
 - Acrescentei navegação horizontal por toque, regras responsivas para o HUD e reposicionamento do painel em ecrãs pequenos.
 - Implementei uma corrente de barramento controlada por `uPower` e `uCurrentOrigin`, em vez de um pulso meramente decorativo.
 - Modelei proceduralmente calhas DIN, canaletas, parafusos, bancos de módulos, bornes, cabos, etiquetas e indicadores para aproximar os quadros de equipamentos reais.
-- Criei perfis físicos (`embedded`, `data`, `energy`, `distribution` e `audio`), com larguras, acabamentos e módulos distintos.
+- Criei perfis físicos (`embedded`, `data`, `energy` e `distribution`), com larguras, acabamentos e módulos distintos.
 - Tornei os módulos frontais selecionáveis e associei cada quadro a um código técnico de circuito, como `QGBT-04` e `PLC-OBRA-02`.
 - Adicionei teclas `1–5`, visita automática com `V`, desligamento global com `O` e persistência local do estado dos disjuntores.
 - Adicionei um ponto luminoso animado em cada riser para tornar visível a subida de corrente durante a energização.
-- Substituí a dependência obrigatória de `assets/track.ogg` por síntese procedural com Web Audio API e FFT, mantendo a possibilidade de adicionar uma faixa própria mais tarde.
+- Experimentei uma sequência sintetizada e análise FFT com Web Audio API; esse caminho foi removido na Fase 0 por não estar associado a uma célula nem a conteúdo do portefólio.
 - Modelei o transformador de potência `TR-01` no fundo, com tanque, radiadores, buchas, terminais, ventiladores e placa técnica. A carga dos quadros controla a sua iluminação, emissão, indicador e velocidade dos ventiladores.
 - Criei e atualizei `README.md` e `DECLARACAO.md` com execução, controlos, destaques técnicos, autoria, ferramentas e licenças.
 
@@ -52,5 +70,5 @@ Nesta sessão refinei o portefólio do ponto de vista da experiência final e da
 
 ### Estado para retomar
 
-- Falta recolher medições comparativas de FPS, milissegundos por frame e draw calls para as notas técnicas.
+- Falta preencher a tabela de medições comparativas de FPS, milissegundos por frame e draw calls para as notas técnicas.
 - Falta gravar o vídeo de 60–90 segundos e testar o `.zip` final num diretório limpo.

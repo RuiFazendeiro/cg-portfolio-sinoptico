@@ -50,9 +50,7 @@
     pulseDensity: 6.0,
     boost: 0.15
   });
-  const audioEngine = window.PortfolioAudio.createAudioEngine({
-    fftSize: 256
-  });
+  const audioEngine = window.PortfolioAudio.createAudioEngine();
 
   // Iluminação
   const ambientLight = new THREE.AmbientLight(0xb0c4d8, 0.85);
@@ -265,7 +263,7 @@
     return lines;
   }
 
-  function createHmiTexture(cell, energized, audioBands = null, scale = 1) {
+  function createHmiTexture(cell, energized, scale = 1) {
     const c = document.createElement("canvas");
     c.width = Math.round(640 * scale);
     c.height = Math.round(320 * scale);
@@ -310,34 +308,16 @@
     ctx.font = "bold 19px monospace";
     ctx.fillText(energized ? "ESTADO: LIGADO [I]" : "ESTADO: EM ESPERA [O]", pad, yCursor);
 
-    // Visualização FFT na célula de áudio quando ativa
-    if (cell.isAudioCell && audioBands && audioBands.bins) {
-      const barAreaY = yCursor + 18;
-      const barAreaH = 68;
-      const bars = 24;
-      const step = Math.max(1, Math.floor(audioBands.bins.length / bars));
-      const barW = maxW / bars - 3;
-
-      for (let i = 0; i < bars; i++) {
-        const val = audioBands.bins[i * step] / 255;
-        const bh = Math.max(4, val * barAreaH);
-        const bx = pad + i * (barW + 3);
-        const by = barAreaY + (barAreaH - bh);
-        ctx.fillStyle = i < 6 ? "#38bdf8" : i < 15 ? "#22c55e" : "#f472b6";
-        ctx.fillRect(bx, by, barW, bh);
-      }
-    } else {
-      // Lista de stack contida dentro da largura útil
-      const stackText = cell.stack.join(" · ");
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "16px monospace";
-      const stackLines = wrapText(ctx, stackText, maxW, 2);
-      let sy = yCursor + 34;
-      stackLines.forEach((sl) => {
-        ctx.fillText(sl, pad, sy);
-        sy += 22;
-      });
-    }
+    // Lista de stack contida dentro da largura útil
+    const stackText = cell.stack.join(" · ");
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "16px monospace";
+    const stackLines = wrapText(ctx, stackText, maxW, 2);
+    let sy = yCursor + 34;
+    stackLines.forEach((sl) => {
+      ctx.fillText(sl, pad, sy);
+      sy += 22;
+    });
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -397,7 +377,6 @@
       data: { modules: 4, moduleWidth: 0.52, y: -1.03, label: "PLC" },
       energy: { modules: 3, moduleWidth: 0.7, y: -1.03, label: "K1" },
       distribution: { modules: 6, moduleWidth: 0.32, y: -1.03, label: "F" },
-      audio: { modules: 4, moduleWidth: 0.48, y: -1.03, label: "DSP" }
     };
     const settings = profileSettings[profile] || profileSettings.embedded;
     const moduleGap = 0.08;
@@ -490,7 +469,6 @@
         data: 0x243447,
         energy: 0x3a3030,
         distribution: 0x293449,
-        audio: 0x332a3c
       }[cell.visualProfile] || 0x1e2b3d,
       roughness: 0.5,
       metalness: 0.5
@@ -601,8 +579,7 @@
       powerDot,
       group,
       hmiMat,
-      hmiTex,
-      lastFftRedraw: 0
+      hmiTex
     };
   }
 
@@ -634,9 +611,9 @@
   const pointerStart = { x: 0, targetX: 0 };
   const raycaster = new THREE.Raycaster();
 
-  function refreshHmi(obj, audioBands = null) {
+  function refreshHmi(obj) {
     const oldTex = obj.hmiTex;
-    obj.hmiTex = createHmiTexture(obj.data, obj.energized, audioBands, hmiTextureScale);
+    obj.hmiTex = createHmiTexture(obj.data, obj.energized, hmiTextureScale);
     obj.hmiMat.map = obj.hmiTex;
     obj.hmiMat.needsUpdate = true;
     oldTex.dispose();
@@ -673,11 +650,7 @@
       audioEngine.playBreakerClick(state);
     }
 
-    if (obj.data.isAudioCell) {
-      await audioEngine.setMusicActive(state);
-    }
-
-    refreshHmi(obj, null);
+    refreshHmi(obj);
 
     if (selectedIndex === index) {
       toggleBreakerBtn.textContent = state ? "Desligar [O]" : "Ligar [I]";
@@ -805,7 +778,7 @@
       hmiTextureScale = 1.0;
     }
     renderer.setSize(window.innerWidth, window.innerHeight);
-    cellObjects.forEach((obj) => refreshHmi(obj, null));
+    cellObjects.forEach((obj) => refreshHmi(obj));
   }
 
   if (qualitySelect) {
@@ -817,6 +790,7 @@
   window.addEventListener(
     "wheel",
     (e) => {
+      if (panel && panel.contains(e.target)) return;
       e.preventDefault();
       targetX = THREE.MathUtils.clamp(targetX + e.deltaY * 0.006, MIN_X, MAX_X);
       if (selectedIndex !== null) {
@@ -997,22 +971,12 @@
     });
     const hoverBoost = hoveredCellIndex !== null ? 0.45 : 0.0;
 
-    // FFT reativo na célula de áudio
-    const audioCell = cellObjects.find((c) => c.data.isAudioCell && c.energized);
-    const bands = audioEngine.getFrequencyBands();
-    if (audioCell && audioEngine.isTrackPlaying() && now - audioCell.lastFftRedraw > 75) {
-      audioCell.lastFftRedraw = now;
-      refreshHmi(audioCell, bands);
-    }
-
     audioEngine.updateProximityHum(
       Math.abs(camera.position.x - MAX_X * 0.5),
-      energizedCount,
-      audioEngine.isTrackPlaying()
+      energizedCount
     );
 
-    const bassBoost = audioEngine.isTrackPlaying() ? bands.bass * 0.65 : 0.0;
-    const targetBoost = Math.min(1.8, 0.15 + energizedCount * 0.22 + hoverBoost + bassBoost);
+    const targetBoost = Math.min(1.8, 0.15 + energizedCount * 0.22 + hoverBoost);
     const targetPower = energizedCount > 0 ? Math.min(1, 0.35 + energizedCount * 0.16) : 0;
     const currentOrigin = selectedIndex === null ? 0.5 : cellObjects[selectedIndex].x / Math.max(MAX_X, 1);
 
