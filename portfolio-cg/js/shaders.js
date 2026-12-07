@@ -301,18 +301,21 @@
       return enabled;
     }
 
-    function registerMesh(mesh, thresholdAngle = 22) {
+    function registerMesh(mesh, thresholdAngle = 22, createEdges = true) {
       if (!mesh || !mesh.geometry) return null;
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material) => patchMaterial(material));
-      const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
-      const lines = new THREE.LineSegments(edgesGeo, edgeMaterial);
-      lines.visible = false;
-      mesh.add(lines);
+      let lines = null;
+      if (createEdges) {
+        const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
+        lines = new THREE.LineSegments(edgesGeo, edgeMaterial);
+        lines.visible = false;
+        mesh.add(lines);
+      }
 
       const entry = { mesh, lines };
       trackedEntries.push(entry);
-      pickTargets.push(mesh);
+      if (createEdges) pickTargets.push(mesh);
       patchMaterial(edgeMaterial, true);
       return lines;
     }
@@ -329,7 +332,7 @@
       uniforms.uBpActive.value = active ? 1.0 : 0.0;
       setGhostMaterials(active);
       trackedEntries.forEach(({ lines }) => {
-        lines.visible = active;
+        if (lines) lines.visible = active;
       });
       const mix = radius / maxRadius;
 

@@ -59,8 +59,19 @@
   scene.add(ambientLight);
 
   const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-  dirLight.position.set(6, 10, 8);
+  dirLight.position.set(MAX_X * 0.5 + 6, 10, 8);
+  dirLight.target.position.set(MAX_X * 0.5, 0, 0);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.set(512, 512);
+  dirLight.shadow.camera.left = -MAX_X * 0.5 - 8;
+  dirLight.shadow.camera.right = MAX_X * 0.5 + 8;
+  dirLight.shadow.camera.top = 8;
+  dirLight.shadow.camera.bottom = -5;
+  dirLight.shadow.camera.near = 0.1;
+  dirLight.shadow.camera.far = 40;
+  dirLight.shadow.bias = -0.0004;
   scene.add(dirLight);
+  scene.add(dirLight.target);
 
   const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
   rimLight.position.set(-8, 4, -6);
@@ -73,14 +84,184 @@
     roughness: 0.8,
     metalness: 0.2
   });
+  floorMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uReflectionStrength = {
+      value: floorMat.userData.reflectionStrength ?? 1.0
+    };
+    shader.uniforms.uReflectionPower = { value: 0.0 };
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      "#include <common>\nvarying vec2 vFloorUv;"
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\nvFloorUv = uv;"
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      "#include <common>\nvarying vec2 vFloorUv;\nuniform float uReflectionStrength;\nuniform float uReflectionPower;"
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+      float floorGrain = fract(sin(dot(floor(vFloorUv * vec2(430.0, 170.0)), vec2(127.1, 311.7))) * 43758.5453);
+      float floorFade = smoothstep(0.38, 0.72, vFloorUv.y) * (1.0 - smoothstep(0.91, 1.0, vFloorUv.y));
+      float floorReflection = 0.0;
+      vec3 reflectionColor = vec3(0.08, 0.34, 0.48);
+      for (int i = 0; i < 5; i++) {
+        float center = (float(i) * 6.2 + 14.0) / (${(MAX_X + 28).toFixed(1)});
+        float stripe = exp(-abs(vFloorUv.x - center) * 74.0);
+        float ripple = 0.72 + 0.28 * sin(vFloorUv.y * 115.0 + float(i) * 2.1 + floorGrain * 2.0);
+        floorReflection += stripe * ripple;
+      }
+      totalEmissiveRadiance += reflectionColor * floorReflection * floorFade * (0.008 + uReflectionPower * 0.055 + floorGrain * 0.012) * uReflectionStrength;`
+    );
+    floorMat.userData.floorShader = shader;
+  };
+  floorMat.customProgramCacheKey = () => "procedural-floor-reflection-v1";
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(MAX_X * 0.5, -1.65, 0);
+  floor.receiveShadow = true;
   scene.add(floor);
 
   const gridHelper = new THREE.GridHelper(MAX_X + 24, Math.max(12, Math.round((MAX_X + 24) / 2)), 0x1e293b, 0x131c28);
   gridHelper.position.set(MAX_X * 0.5, -1.63, 0);
   scene.add(gridHelper);
+
+  const roomMetal = new THREE.MeshStandardMaterial({
+    color: 0x263646,
+    roughness: 0.58,
+    metalness: 0.68
+  });
+  const roomDarkMetal = new THREE.MeshStandardMaterial({
+    color: 0x111c28,
+    roughness: 0.72,
+    metalness: 0.48
+  });
+  const beamGeometry = new THREE.BoxGeometry(MAX_X + 18, 0.18, 0.22);
+  const beamInstances = new THREE.InstancedMesh(beamGeometry, roomMetal, 2);
+  const beamTransform = new THREE.Object3D();
+  [-5.7, 4.2].forEach((z, index) => {
+    beamTransform.position.set(MAX_X * 0.5, 5.15, z);
+    beamTransform.updateMatrix();
+    beamInstances.setMatrixAt(index, beamTransform.matrix);
+  });
+  beamInstances.instanceMatrix.needsUpdate = true;
+  beamInstances.castShadow = true;
+  scene.add(beamInstances);
+  blueprint.registerMesh(beamInstances, 24, false);
+
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(MAX_X + 10, 0.12, 0.58), roomDarkMetal);
+  tray.position.set(MAX_X * 0.5, 4.12, -2.35);
+  tray.castShadow = true;
+  scene.add(tray);
+  blueprint.registerMesh(tray, 24);
+
+  const trayLip = new THREE.Mesh(new THREE.BoxGeometry(MAX_X + 10, 0.035, 0.66), roomMetal);
+  trayLip.position.set(MAX_X * 0.5, 4.2, -2.35);
+  scene.add(trayLip);
+  blueprint.registerMesh(trayLip, 24);
+
+  // A luz desenha-se com um cone aditivo simples, em vez de um efeito volumétrico caro.
+  const coneMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      void main() {
+        float heightFade = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.78, 1.0, vUv.y));
+        float variation = 0.88 + 0.12 * sin(vUv.x * 47.0 + vUv.y * 19.0);
+        gl_FragColor = vec4(0.18, 0.48, 0.7, heightFade * variation * 0.075);
+      }
+    `
+  });
+  const lampFixtures = [];
+  const lampCount = Math.max(1, cellsData.length);
+  for (let index = 0; index < lampCount; index++) {
+    const x = index * CELL_SPACING;
+    const fixture = new THREE.Mesh(
+      new THREE.BoxGeometry(1.05, 0.11, 0.42),
+      new THREE.MeshStandardMaterial({
+        color: 0x243546,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.65
+      })
+    );
+    fixture.position.set(x, 4.35, 1.45);
+    scene.add(fixture);
+
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(2.15, 4.2, 20, 1, true),
+      coneMaterial
+    );
+    cone.position.set(x, 2.15, 1.45);
+    cone.visible = false;
+    scene.add(cone);
+
+    const light = new THREE.PointLight(0x56bce8, 0, 6, 2);
+    light.position.set(x, 4.05, 1.45);
+    scene.add(light);
+    lampFixtures.push({ cone, light });
+  }
+
+  // Pontos determinísticos dão poeira discreta sem textura nem dependência externa.
+  const dustCount = 128;
+  const dustPositions = new Float32Array(dustCount * 3);
+  const dustPhases = new Float32Array(dustCount);
+  let dustSeed = 9127;
+  const randomDust = () => {
+    dustSeed = (dustSeed * 16807) % 2147483647;
+    return (dustSeed - 1) / 2147483646;
+  };
+  for (let index = 0; index < dustCount; index++) {
+    dustPositions[index * 3] = randomDust() * (MAX_X + 4) - 2;
+    dustPositions[index * 3 + 1] = -0.7 + randomDust() * 4.4;
+    dustPositions[index * 3 + 2] = 0.7 + randomDust() * 2.8;
+    dustPhases[index] = randomDust() * Math.PI * 2;
+  }
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+  dustGeometry.setAttribute("aPhase", new THREE.BufferAttribute(dustPhases, 1));
+  const dustMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `
+      attribute float aPhase;
+      uniform float uTime;
+      varying float vAlpha;
+      void main() {
+        vec3 point = position;
+        point.y += sin(uTime * 0.35 + aPhase) * 0.11;
+        vec4 viewPosition = modelViewMatrix * vec4(point, 1.0);
+        gl_Position = projectionMatrix * viewPosition;
+        gl_PointSize = clamp((2.3 + sin(aPhase + uTime) * 0.8) * (8.0 / -viewPosition.z), 1.0, 3.2);
+        vAlpha = 0.28 + 0.24 * sin(aPhase + uTime * 0.7);
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        float radius = length(gl_PointCoord - vec2(0.5));
+        float glow = 1.0 - smoothstep(0.12, 0.5, radius);
+        gl_FragColor = vec4(0.42, 0.72, 0.86, glow * vAlpha);
+      }
+    `
+  });
+  const dust = new THREE.Points(dustGeometry, dustMaterial);
+  dust.frustumCulled = false;
+  dust.visible = false;
+  scene.add(dust);
 
   function createSynopticDiagram() {
     const diagramCanvas = document.createElement("canvas");
@@ -318,28 +499,36 @@
       new THREE.MeshStandardMaterial({ color: 0x17202b, roughness: 0.8, metalness: 0.35 })
     );
     base.position.y = -1.32;
+    base.castShadow = true;
     transformer.add(base);
 
     const tank = new THREE.Mesh(new THREE.BoxGeometry(3.35, 2.15, 1.55), tankMaterial);
     tank.position.y = -0.12;
+    tank.castShadow = true;
     transformer.add(tank);
     blueprint.registerMesh(tank, 20);
 
     const lid = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.16, 1.68), radiatorMaterial);
     lid.position.y = 1.0;
+    lid.castShadow = true;
     transformer.add(lid);
     blueprint.registerMesh(lid, 25);
 
+    const radiatorGeometry = new THREE.BoxGeometry(0.1, 1.75, 0.06);
+    const radiators = new THREE.InstancedMesh(radiatorGeometry, radiatorMaterial, 14);
+    const radiatorTransform = new THREE.Object3D();
+    let radiatorIndex = 0;
     [-1.95, 1.95].forEach((side) => {
-      for (let radiatorIndex = 0; radiatorIndex < 7; radiatorIndex++) {
-        const radiator = new THREE.Mesh(
-          new THREE.BoxGeometry(0.1, 1.75, 0.06),
-          radiatorMaterial
-        );
-        radiator.position.set(side, -0.08, -0.66 + radiatorIndex * 0.22);
-        transformer.add(radiator);
+      for (let finIndex = 0; finIndex < 7; finIndex++) {
+        radiatorTransform.position.set(side, -0.08, -0.66 + finIndex * 0.22);
+        radiatorTransform.updateMatrix();
+        radiators.setMatrixAt(radiatorIndex++, radiatorTransform.matrix);
       }
     });
+    radiators.instanceMatrix.needsUpdate = true;
+    radiators.castShadow = true;
+    transformer.add(radiators);
+    blueprint.registerMesh(radiators, 24, false);
 
     const fanGroups = [];
     [-1.98, 1.98].forEach((x) => {
@@ -625,6 +814,13 @@
   const cellObjects = [];
   const breakerHitboxes = [];
   const componentHitboxes = [];
+  const contactShadowGeometry = new THREE.CircleGeometry(1, 32);
+  const contactShadowMaterial = new THREE.MeshBasicMaterial({
+    color: 0x02060a,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false
+  });
 
   function addCabinetHardware(group, cell, profile) {
     const railMaterial = new THREE.MeshStandardMaterial({
@@ -643,31 +839,42 @@
       metalness: 0.45
     });
 
-    // Calhas DIN, canaletas laterais e parafusos da porta.
-    [-1.34, -0.72].forEach((y) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(3.82, 0.07, 0.12), railMaterial);
-      rail.position.set(0.1, y, 0.33);
-      group.add(rail);
-      blueprint.registerMesh(rail, 30);
-    });
-
-    [-1.98, 1.98].forEach((x) => {
-      const duct = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.45, 0.12), darkMaterial);
-      duct.position.set(x, -0.05, 0.32);
-      group.add(duct);
-    });
-
-    [-1.38, 1.38].forEach((x) => {
-      [-1.42, 1.42].forEach((y) => {
-        const screw = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.055, 0.055, 0.025, 10),
-          railMaterial
-        );
-        screw.rotation.x = Math.PI / 2;
-        screw.position.set(x, y, 0.36);
-        group.add(screw);
+    // Os elementos repetidos partilham geometria e uma chamada de desenho por conjunto.
+    const makeInstances = (geometry, material, transforms) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
+      const transform = new THREE.Object3D();
+      transforms.forEach((setTransform, index) => {
+        setTransform(transform);
+        transform.updateMatrix();
+        mesh.setMatrixAt(index, transform.matrix);
       });
-    });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = true;
+      group.add(mesh);
+      blueprint.registerMesh(mesh, 30, false);
+      return mesh;
+    };
+
+    makeInstances(
+      new THREE.BoxGeometry(3.82, 0.07, 0.12),
+      railMaterial,
+      [-1.34, -0.72].map((y) => (transform) => transform.position.set(0.1, y, 0.33))
+    );
+    makeInstances(
+      new THREE.BoxGeometry(0.18, 2.45, 0.12),
+      darkMaterial,
+      [-1.98, 1.98].map((x) => (transform) => transform.position.set(x, -0.05, 0.32))
+    );
+    makeInstances(
+      new THREE.CylinderGeometry(0.055, 0.055, 0.025, 10),
+      railMaterial,
+      [-1.38, 1.38].flatMap((x) =>
+        [-1.42, 1.42].map((y) => (transform) => {
+          transform.position.set(x, y, 0.36);
+          transform.rotation.x = Math.PI / 2;
+        })
+      )
+    );
 
     const profileSettings = {
       embedded: { modules: 5, moduleWidth: 0.42, y: -1.03, label: "I/O" },
@@ -710,14 +917,13 @@
       roughness: 0.55,
       metalness: 0.15
     });
-    for (let terminalIndex = 0; terminalIndex < 7; terminalIndex++) {
-      const terminal = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.2, 0.16),
-        terminalMaterial
-      );
-      terminal.position.set(-1.28 + terminalIndex * 0.25, -1.53, 0.36);
-      group.add(terminal);
-    }
+    makeInstances(
+      new THREE.BoxGeometry(0.22, 0.2, 0.16),
+      terminalMaterial,
+      Array.from({ length: 7 }, (_, index) => (transform) =>
+        transform.position.set(-1.28 + index * 0.25, -1.53, 0.36)
+      )
+    );
 
     const labelCanvas = document.createElement("canvas");
     labelCanvas.width = 256;
@@ -772,6 +978,7 @@
     });
     const cabinetWidth = cell.visualProfile === "energy" ? 4.7 : cell.visualProfile === "distribution" ? 4.35 : 4.5;
     const cabinet = new THREE.Mesh(new THREE.BoxGeometry(cabinetWidth, 3.35, 0.5), cabinetMat);
+    cabinet.castShadow = true;
     group.add(cabinet);
     blueprint.registerMesh(cabinet, 20);
 
@@ -782,8 +989,15 @@
     });
     const topTrim = new THREE.Mesh(new THREE.BoxGeometry(cabinetWidth + 0.06, 0.14, 0.56), trimMat);
     topTrim.position.set(0, 1.62, 0.01);
+    topTrim.castShadow = true;
     group.add(topTrim);
     blueprint.registerMesh(topTrim, 25);
+
+    const contactShadow = new THREE.Mesh(contactShadowGeometry, contactShadowMaterial);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.set(0, -1.635, 0.05);
+    contactShadow.scale.set(cabinetWidth * 0.57, 0.86, 1);
+    group.add(contactShadow);
 
     addCabinetHardware(group, cell, cell.visualProfile);
 
@@ -875,6 +1089,7 @@
       cellLight,
       powerDot,
       group,
+      contactShadow,
       hmiMat,
       hmiDisplay
     };
@@ -1115,17 +1330,40 @@
       gridHelper.visible = false;
       hmiTextureScale = 0.75;
       hmiUpdateInterval = 0.2;
+      renderer.shadowMap.enabled = false;
+      floorMat.userData.reflectionStrength = 0.3;
     } else if (preset === "high") {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
       gridHelper.visible = true;
       hmiTextureScale = 1.25;
       hmiUpdateInterval = 1 / 12;
+      renderer.shadowMap.enabled = true;
+      floorMat.userData.reflectionStrength = 1.0;
     } else {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       gridHelper.visible = true;
       hmiTextureScale = 1.0;
       hmiUpdateInterval = 0.125;
+      renderer.shadowMap.enabled = true;
+      floorMat.userData.reflectionStrength = 0.7;
     }
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    dirLight.castShadow = renderer.shadowMap.enabled;
+    dirLight.shadow.needsUpdate = true;
+    if (floorMat.userData.floorShader) {
+      floorMat.userData.floorShader.uniforms.uReflectionStrength.value =
+        floorMat.userData.reflectionStrength;
+    }
+    cellObjects.forEach((obj) => {
+      obj.contactShadow.visible = preset === "low";
+    });
+    lampFixtures.forEach((lamp, index) => {
+      const enabled = preset === "high" || (preset === "medium" && index % 2 === 0);
+      lamp.cone.visible = enabled;
+      lamp.light.intensity = enabled ? (preset === "high" ? 0.55 : 0.28) : 0;
+    });
+    dust.visible = preset !== "low";
+    dustGeometry.setDrawRange(0, preset === "high" ? dustCount : preset === "medium" ? 64 : 0);
     hmiLastUpdate = -Infinity;
     renderer.setSize(window.innerWidth, window.innerHeight);
     bloomPipeline.setQuality(preset);
@@ -1136,6 +1374,8 @@
       refreshHmi(obj);
     });
   }
+
+  applyQualityPreset(qualitySelect ? qualitySelect.value : "medium");
 
   if (qualitySelect) {
     qualitySelect.addEventListener("change", (e) => {
@@ -1318,6 +1558,10 @@
 
     const energizedCount = cellObjects.filter((c) => c.energized).length;
     const transformerLoad = energizedCount / Math.max(1, cellObjects.length);
+    dustMaterial.uniforms.uTime.value = elapsed;
+    if (floorMat.userData.floorShader) {
+      floorMat.userData.floorShader.uniforms.uReflectionPower.value = transformerLoad;
+    }
     powerTransformer.transformerLight.intensity = THREE.MathUtils.lerp(
       powerTransformer.transformerLight.intensity,
       transformerLoad * 1.8,

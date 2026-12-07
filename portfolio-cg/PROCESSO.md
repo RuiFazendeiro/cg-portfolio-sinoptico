@@ -66,6 +66,16 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - O gráfico usa 40 segmentos e fica numa zona reservada abaixo do texto. A textura é marcada para envio à GPU apenas nas atualizações temporizadas ou quando o estado/qualidade muda.
 - `node --check`, `git diff --check` e um teste com contexto Canvas simulado passaram; legibilidade próxima, flicker e custo em baixa ainda requerem confirmação visual no browser.
 
+## Fase 6 — Sala, atmosfera e materiais
+
+- O chão ganhou reflexos falsos no shader do material: cinco faixas largas acompanham a posição das células, um padrão de ruído modula a superfície e a intensidade aumenta com a carga ligada. Não há captura nem renderização de uma segunda vista.
+- Acrescentei vigas no teto, um tabuleiro de cabos e luminárias industriais com cones aditivos translúcidos. As luzes de ponto e cones ficam desligados em baixa; média ativa metade e alta ativa todos. A poeira é uma nuvem procedural de 128 pontos com movimento subtil no vertex shader: 0/64/128 pontos nos presets baixa/média/alta.
+- Em baixa, o chão usa 30% da intensidade de reflexo e sombras de contacto falsas sob as células. Média usa 70% de reflexo e sombras reais com um mapa direcional de 512 × 512; alta usa 100%. As sombras reais ficam desligadas em baixa.
+- Radiadores do transformador, calhas DIN, canaletas laterais, parafusos e bornes passaram a `InstancedMesh`. Mantive a geometria industrial no shader Blueprint, sem gerar uma cópia de arestas por instância.
+- Contagem deduzida dos objetos de hardware existentes: radiadores (14 → 1 chamada), calhas DIN (10 → 5), canaletas (10 → 5), parafusos (20 → 5) e bornes (35 → 5). A soma destes conjuntos passa de 89 para 21 chamadas de desenho, uma redução estrutural de 68; não é uma medição da cena inteira nem substitui a leitura de `renderer.info`.
+- Parâmetros escolhidos: vigas a 5,15 m; tabuleiro a 4,12 m; cones de 4,2 m; poeira entre 64 e 128 pontos; sombra de 512². Estes valores dão escala à sala sem acrescentar pós-processamento ou recursos externos.
+- A validação estática é feita com `node --check` e `git diff --check`. O custo real, o aspeto dos reflexos/cones e a tabela FPS/draw calls ainda precisam de ser medidos no browser; não foram inventados valores.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.
