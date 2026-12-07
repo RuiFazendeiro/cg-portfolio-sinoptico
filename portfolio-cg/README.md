@@ -29,7 +29,7 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 
 ## Possiveis destaques (a confirmar na entrega)
 
-1. **Corrente no barramento:** shader GLSL proprio com pulsos animados, origem associada a celula selecionada e intensidade dependente do numero de celulas energizadas.
+1. **Corrente e partículas na GPU:** pulsos percorrem cabos energizados e as partículas calculam a posição ao longo das curvas no vertex shader.
 2. **Modo Blueprint:** `EdgesGeometry` e materiais fantasma revelam a estrutura tecnica das pecas sem recorrer a modelos externos.
 3. **Bloom próprio:** extração de zonas luminosas, desfoque gaussiano separável e composição com tone mapping, sem EffectComposer ou bibliotecas adicionais.
 

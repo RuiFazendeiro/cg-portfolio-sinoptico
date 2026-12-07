@@ -514,7 +514,7 @@
     group.add(powerDot);
 
     // Ecrã HMI frontal
-    const hmiTex = createHmiTexture(cell, false, null, hmiTextureScale);
+    const hmiTex = createHmiTexture(cell, false, hmiTextureScale);
     const hmiMat = new THREE.MeshBasicMaterial({ map: hmiTex });
     const hmiScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 1.88), hmiMat);
     hmiScreen.position.set(0, 0.38, 0.27);
@@ -601,6 +601,36 @@
     navContainer.appendChild(btn);
   });
 
+  // O primeiro percurso liga o terminal do transformador ao barramento; os restantes são os risers.
+  const currentRoutes = [
+    {
+      curve: new THREE.CubicBezierCurve3(
+        new THREE.Vector3(MAX_X * 0.5, 1.83, -4.5),
+        new THREE.Vector3(MAX_X * 0.5, 2.4, -4.1),
+        new THREE.Vector3(MAX_X * 0.5, 2.35, -1.35),
+        new THREE.Vector3(MAX_X * 0.5, 2.35, -0.35)
+      )
+    }
+  ];
+  const breakerOrigins = [];
+  cellObjects.forEach((obj) => {
+    currentRoutes.push({
+      curve: new THREE.CubicBezierCurve3(
+        new THREE.Vector3(obj.x, 2.35, -0.28),
+        new THREE.Vector3(obj.x, 2.2, -0.28),
+        new THREE.Vector3(obj.x, 1.98, -0.28),
+        new THREE.Vector3(obj.x, 1.82, -0.28)
+      )
+    });
+    breakerOrigins.push(new THREE.Vector3(obj.x - 1.4, -1.02, 0.72));
+  });
+  const currentSystem = window.PortfolioCurrent.createCurrentSystem(
+    scene,
+    currentRoutes,
+    breakerOrigins
+  );
+  currentSystem.setQuality(qualitySelect ? qualitySelect.value : "medium");
+
   let targetX = MAX_X * 0.5;
   let targetZ = 9.5;
   let targetY = 1.6;
@@ -636,6 +666,7 @@
   async function setCellEnergized(index, state, playSound = true) {
     const obj = cellObjects[index];
     if (!obj) return;
+    const changed = obj.energized !== state;
     obj.energized = state;
 
     obj.leverMat.color.setHex(state ? 0x22c55e : 0xef4444);
@@ -650,6 +681,9 @@
 
     if (playSound) {
       audioEngine.playBreakerClick(state);
+    }
+    if (changed && (!state || playSound)) {
+      currentSystem.triggerArc(index);
     }
 
     refreshHmi(obj);
@@ -781,6 +815,7 @@
     }
     renderer.setSize(window.innerWidth, window.innerHeight);
     bloomPipeline.setQuality(preset);
+    currentSystem.setQuality(preset);
     cellObjects.forEach((obj) => refreshHmi(obj));
   }
 
@@ -984,6 +1019,7 @@
 
     const bpMix = blueprint.update(dt);
     busShader.update(dt, elapsed, targetBoost, bpMix, targetPower, currentOrigin);
+    currentSystem.update(dt, elapsed, cellObjects, bpMix);
 
     const renderStats = bloomPipeline.render(scene, camera);
     if (updateTelemetry && telemetryEl) {

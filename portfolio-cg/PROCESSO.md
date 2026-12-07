@@ -31,6 +31,16 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - A telemetria apresenta as chamadas da cena e dos passes e o tempo CPU aproximado de extração/blur. Esse tempo mede submissão de comandos WebGL no JavaScript, não o tempo GPU, que é assíncrono.
 - A validação estática passou. A verificação visual de LEDs/HMI, ausência de flicker e redimensionamento tem de ser feita no browser; o ambiente desta sessão não disponibiliza browser para medir o resultado visual nem os tempos reais.
 
+## Fase 2 — Corrente visível e partículas na GPU
+
+- Criei percursos Bézier em tubo entre o terminal do transformador, o barramento e os cinco risers. O material dos cabos anima o pulso pelas coordenadas UV e só aumenta a emissão quando o percurso correspondente está energizado.
+- As partículas são `THREE.Points`: fase, velocidade e quatro pontos de controlo são atributos; o vertex shader calcula a posição na curva a partir do tempo. Os pontos do percurso comum acompanham qualquer carga e os de cada riser seguem o respetivo disjuntor.
+- Cada disjuntor tem uma reserva de faíscas GPU. Ao comutar, o shader calcula idade, deslocamento balístico e fade; em qualidade baixa este efeito fica desligado.
+- A intensidade do pulso nos cabos reduz para `0.35` em baixa, `0.75` em média e `1.0` em alta, além de desligar partículas e faíscas em baixa.
+- Contagens de partículas por preset: baixa `0`, média `180`, alta `360`. Faíscas por disjuntor e rajada: baixa `0`, média `20`, alta `32`.
+- Corrigi também uma chamada desatualizada à função de desenho das HMI, que passava o argumento de escala no lugar errado após a remoção da FFT.
+- A verificação estática e o servidor HTTP foram validados; FPS ≥ 45 em média e a leitura visual dos cabos/faíscas ainda precisam de confirmação no browser.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.

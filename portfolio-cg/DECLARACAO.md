@@ -9,7 +9,7 @@
 ## Ferramentas e bibliotecas
 
 - **Three.js r160**, distribuido em `js/three.min.js`. Biblioteca JavaScript de codigo aberto, licenca MIT: https://github.com/mrdoob/three.js/blob/dev/LICENSE
-- **WebGL / GLSL**, API e linguagem suportadas pelo browser. Os shaders do barramento foram escritos para este projeto.
+- **WebGL / GLSL**, API e linguagem suportadas pelo browser. Os shaders do barramento, dos cabos, das partículas, das faíscas e do bloom foram escritos para este projeto.
 - **Web Audio API**, API nativa do browser, usada para sintetizar cliques dos disjuntores e zumbido de 50 Hz.
 - **Python http.server**, usado apenas para servir os ficheiros localmente durante o desenvolvimento.
 - **GitHub Copilot**, assistente de IA usado para analise, revisao e apoio pontual durante o desenvolvimento. As decisoes, integracao e validacao do resultado pertencem ao autor.
