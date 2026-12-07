@@ -6,18 +6,24 @@
 - Geometria procedural, interacao, shaders GLSL, modo Blueprint, telemetria e integracao Web Audio: Rui Fazendeiro.
 - Os papeis indicados em cada projeto aparecem na ficha correspondente do portfolio.
 
+## Assistencia de inteligencia artificial
+
+- **Ferramenta:** GitHub Copilot, assistente de IA integrado no VS Code.
+- **Fases em que foi usado:** fases 0 a 9. O apoio incluiu leitura e alteração de código, depuração, implementação das técnicas gráficas e de áudio, revisão de documentação e sugestões de validação.
+- A assistência de IA não substitui a autoria dos projetos apresentados nas fichas. A escolha do conteúdo e a responsabilidade pela revisão, integração, medições e entrega final são do autor.
+
 ## Ferramentas e bibliotecas
 
 - **Three.js r160**, distribuido em `js/three.min.js`. Biblioteca JavaScript de codigo aberto, licenca MIT: https://github.com/mrdoob/three.js/blob/dev/LICENSE
-- **WebGL / GLSL**, API e linguagem suportadas pelo browser. Os shaders do barramento, dos cabos, das partículas, das faíscas e do bloom foram escritos para este projeto.
-- **Web Audio API**, API nativa do browser, usada para sintetizar cliques dos disjuntores e zumbido de 50 Hz.
+- **WebGL / GLSL**, APIs do browser. Os shaders do barramento, dos cabos, das partículas, das faíscas, do Blueprint e do bloom foram escritos para este projeto.
+- **Web Audio API**, API nativa do browser, usada para sintetizar o áudio espacial, os cliques, os arcos e os zumbidos.
 - **Python http.server**, usado apenas para servir os ficheiros localmente durante o desenvolvimento.
-- **GitHub Copilot**, assistente de IA usado para analise, revisao e apoio pontual durante o desenvolvimento. As decisoes, integracao e validacao do resultado pertencem ao autor.
 
 ## Recursos externos
 
 - Nao sao usados modelos 3D, texturas, imagens ou fontes externas.
-- O audio principal e sintetizado em tempo real pelo codigo. Nao ha ficheiro musical de terceiros no pacote.
+- Todo o áudio é sintetizado em tempo real pelo código; não há ficheiros de som de terceiros no pacote.
+- A única biblioteca de terceiros incluída no projeto é o Three.js indicado acima. As restantes funcionalidades usam APIs do browser.
 - Os links de projeto em `js/data.js` apontam para o portfolio online do autor e devem ser substituidos por URLs finais especificos quando os projetos forem publicados.
 
 ## Licencas

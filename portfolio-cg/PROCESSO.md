@@ -99,9 +99,17 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 3. **Protótipo de áudio/FFT sem destino:** a análise FFT, a sequência musical e o visualizador HMI ficaram sem uma célula associada depois de os dados do portefólio mudarem. Na Fase 0 removi esse código morto; mantive apenas o zumbido e os cliques que continuam ligados à interação.
 4. **Custo de `EdgesGeometry` e resolução em portáteis:** gerar arestas em todas as malhas e usar `devicePixelRatio` sem limite pode pesar em máquinas modestas; por isso adicionei um seletor de qualidade (*Baixa / Média / Alta*) e leitura direta de FPS, *frametime* e *draw calls* (`renderer.info.render.calls`).
 
+## Fase 9 — Entrega e declaração
+
+- Fixei os três destaques da entrega a partir da lista já existente no README: corrente/partículas na GPU, frente Blueprint e bloom próprio. As notas técnicas foram escritas em `NOTAS_TECNICAS.md`; incluem parâmetros do código e marcadores onde faltam números ou uma memória do autor sobre tentativas não registadas.
+- O README agora declara requisitos do browser, controlos, funcionamento sem áudio e os três destaques. A declaração identifica o GitHub Copilot como assistente de IA usado nas fases 0–9 e mantém o Three.js r160 (MIT) como única biblioteca de terceiros incluída.
+- Não havia browser disponível para recolher medições gráficas ou fazer inspeção visual nesta sessão. Por isso, FPS, ms/frame, draw calls e custo do bloom continuam por preencher; não foram estimados. A validação do áudio foi feita com um contexto Web Audio simulado, não por audição em hardware real.
+- `node --check` nos sete scripts, `git diff --check`, diagnósticos do editor e resposta HTTP local passaram. Criei o ZIP sem metadados Git, extraí-o num diretório temporário e confirmei o comando `python3 -m http.server`: o índice e oito recursos responderam com HTTP 200. A execução visual e auditiva final ainda depende de um browser real.
+
 ## Próximos Passos Antes da Entrega (14 de dezembro)
-- Registar medições comparativas (FPS, ms/frame e *draw calls*) entre modos de qualidade e entre vista industrial e modo *Blueprint* para redigir as três notas técnicas de meia página.
-- Gravar o vídeo de 60–90 segundos e testar o `.zip` limpo com o comando documentado no `README.md`.
+- Medir FPS, ms/frame, *draw calls* e custo CPU do bloom nos seis cenários de qualidade/modo e preencher os marcadores de `NOTAS_TECNICAS.md`.
+- Confirmar no browser a compilação dos shaders, portas/câmara, sala, áudio espacial e operação sem áudio; testar também `prefers-reduced-motion`.
+- Gravar o vídeo de 60–90 segundos da versão final. Se houver alterações posteriores, recriar e voltar a validar o `.zip`.
 
 ## Refinamentos implementados
 
