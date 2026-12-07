@@ -41,6 +41,14 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - Corrigi também uma chamada desatualizada à função de desenho das HMI, que passava o argumento de escala no lugar errado após a remoção da FFT.
 - A verificação estática e o servidor HTTP foram validados; FPS ≥ 45 em média e a leitura visual dos cabos/faíscas ainda precisam de confirmação no browser.
 
+## Fase 3 — Frente espacial do Blueprint
+
+- Substituí o `mix` global das malhas por uma distância em espaço do mundo: cada fragmento compara a sua posição com `uBpOrigin` e `uBpRadius`. A mesma origem e raio controlam o barramento, os cabos e as partículas.
+- A ativação começa no ponto atingido pelo clique do botão Blueprint; a tecla `B` usa a interseção do centro do ecrã. A frente percorre de raio `0` a `40` unidades com easing, e ao desligar percorre o caminho inverso a partir do raio atual.
+- As superfícies existentes recebem tonalidade azul/ghost via `onBeforeCompile`; as arestas já registadas são filtradas pela mesma distância e a fronteira recebe cor emissiva para o bloom. Não são criadas cópias das malhas.
+- Parâmetros: largura suave `0.20`, frente brilhante `0.12` unidades e velocidade de convergência `3.5 s⁻¹`. A fronteira fica legível sem parecer uma divisão rígida.
+- A compilação dos shaders e a continuidade visual/reversibilidade ainda precisam de ser confirmadas num browser WebGL.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.

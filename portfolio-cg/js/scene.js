@@ -770,8 +770,25 @@
     tourTimer = window.setInterval(visit, 5200);
   }
 
-  function toggleBlueprintMode() {
-    const active = blueprint.toggle();
+  // O raycast converte a posição do ecrã num ponto do quadro; a tecla B chama o centro.
+  function getBlueprintOriginAtScreen(clientX, clientY) {
+    const ndc = new THREE.Vector2(
+      (clientX / window.innerWidth) * 2 - 1,
+      -(clientY / window.innerHeight) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(blueprint.getPickTargets(), false);
+    if (hits.length > 0) return hits[0].point;
+
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.25);
+    return raycaster.ray.intersectPlane(floorPlane, new THREE.Vector3()) ||
+      new THREE.Vector3(camera.position.x, 0.25, 0);
+  }
+
+  function toggleBlueprintMode(origin) {
+    const active = blueprint.toggle(
+      origin || getBlueprintOriginAtScreen(window.innerWidth / 2, window.innerHeight / 2)
+    );
     if (blueprintBtn) {
       blueprintBtn.classList.toggle("active", active);
     }
@@ -788,7 +805,9 @@
   if (allOffBtn) allOffBtn.addEventListener("click", switchAllOff);
 
   if (blueprintBtn) {
-    blueprintBtn.addEventListener("click", toggleBlueprintMode);
+    blueprintBtn.addEventListener("click", (event) => {
+      toggleBlueprintMode(getBlueprintOriginAtScreen(event.clientX, event.clientY));
+    });
   }
 
   if (audioBtn) {
@@ -850,7 +869,9 @@
       closePanel();
     }
     if (e.key.toLowerCase() === "b") {
-      toggleBlueprintMode();
+      toggleBlueprintMode(
+        getBlueprintOriginAtScreen(window.innerWidth / 2, window.innerHeight / 2)
+      );
     }
     if (/^[1-5]$/.test(e.key)) {
       const index = Number(e.key) - 1;
@@ -1017,9 +1038,9 @@
     const targetPower = energizedCount > 0 ? Math.min(1, 0.35 + energizedCount * 0.16) : 0;
     const currentOrigin = selectedIndex === null ? 0.5 : cellObjects[selectedIndex].x / Math.max(MAX_X, 1);
 
-    const bpMix = blueprint.update(dt);
-    busShader.update(dt, elapsed, targetBoost, bpMix, targetPower, currentOrigin);
-    currentSystem.update(dt, elapsed, cellObjects, bpMix);
+    const blueprintState = blueprint.update(dt);
+    busShader.update(dt, elapsed, targetBoost, blueprintState, targetPower, currentOrigin);
+    currentSystem.update(dt, elapsed, cellObjects, blueprintState);
 
     const renderStats = bloomPipeline.render(scene, camera);
     if (updateTelemetry && telemetryEl) {

@@ -12,28 +12,40 @@
   // A coordenada UV percorre o cabo e desloca o pulso ao longo do tubo.
   const CABLE_VERTEX_SHADER = /* glsl */ `
     varying vec2 vUv;
+    varying vec3 vWorldPosition;
 
     void main() {
       vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+      vWorldPosition = worldPosition.xyz;
+      gl_Position = projectionMatrix * viewMatrix * worldPosition;
     }
   `;
 
   const CABLE_FRAGMENT_SHADER = /* glsl */ `
     uniform float uTime;
     uniform float uPower;
-    uniform float uBlueprintMix;
+    uniform vec3 uBlueprintOrigin;
+    uniform float uBlueprintRadius;
+    uniform float uBlueprintActive;
     uniform float uEffectScale;
     uniform vec3 uBaseColor;
     uniform vec3 uPulseColor;
     varying vec2 vUv;
+    varying vec3 vWorldPosition;
 
     void main() {
       float phase = fract(vUv.x * 5.0 - uTime * 0.75);
       float pulse = pow(max(0.0, 1.0 - abs(phase - 0.5) * 2.0), 12.0);
       vec3 blueprintColor = vec3(0.12, 0.48, 0.78);
-      vec3 base = mix(uBaseColor, blueprintColor, uBlueprintMix);
-      vec3 pulseColor = mix(uPulseColor, vec3(0.55, 0.9, 1.0), uBlueprintMix);
+      // O cabo usa a distância ao centro da frente para mudar de aspeto gradualmente.
+      float blueprintReveal = (1.0 - smoothstep(
+        uBlueprintRadius - 0.2,
+        uBlueprintRadius + 0.2,
+        distance(vWorldPosition, uBlueprintOrigin)
+      )) * uBlueprintActive;
+      vec3 base = mix(uBaseColor, blueprintColor, blueprintReveal);
+      vec3 pulseColor = mix(uPulseColor, vec3(0.55, 0.9, 1.0), blueprintReveal);
       vec3 color = base + pulseColor * pulse * uPower * uEffectScale * 1.6;
       gl_FragColor = vec4(color, 1.0);
     }
@@ -50,7 +62,9 @@
     uniform vec3 uP1[6];
     uniform vec3 uP2[6];
     uniform vec3 uP3[6];
-    uniform float uBlueprintMix;
+    uniform vec3 uBlueprintOrigin;
+    uniform float uBlueprintRadius;
+    uniform float uBlueprintActive;
     varying float vAlpha;
     varying float vBlueprintMix;
 
@@ -112,11 +126,16 @@
         3.0 * oneMinusT * oneMinusT * t * p1 +
         3.0 * oneMinusT * t * t * p2 +
         t * t * t * p3;
+      // Cada partícula avalia a sua posição calculada na GPU contra a mesma frente espacial.
+      vBlueprintMix = (1.0 - smoothstep(
+        uBlueprintRadius - 0.2,
+        uBlueprintRadius + 0.2,
+        distance(position, uBlueprintOrigin)
+      )) * uBlueprintActive;
       vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * viewPosition;
       gl_PointSize = power > 0.01 ? 6.0 : 0.0;
       vAlpha = power * 0.9;
-      vBlueprintMix = uBlueprintMix;
     }
   `;
 
@@ -190,7 +209,9 @@
       uniforms: {
         uTime: { value: 0 },
         uPower: { value: 0 },
-        uBlueprintMix: { value: 0 },
+        uBlueprintOrigin: { value: new THREE.Vector3() },
+        uBlueprintRadius: { value: 0 },
+        uBlueprintActive: { value: 0 },
         uEffectScale: { value: 0.75 },
         uBaseColor: { value: new THREE.Color(color) },
         uPulseColor: { value: new THREE.Color(0xffa52f) }
@@ -283,7 +304,9 @@
         uP1: { value: routes.map((route) => route.curve.v1) },
         uP2: { value: routes.map((route) => route.curve.v2) },
         uP3: { value: routes.map((route) => route.curve.v3) },
-        uBlueprintMix: { value: 0 },
+        uBlueprintOrigin: { value: new THREE.Vector3() },
+        uBlueprintRadius: { value: 0 },
+        uBlueprintActive: { value: 0 },
         uColor: { value: new THREE.Color(0x55d7ff) }
       },
       vertexShader: PARTICLE_VERTEX_SHADER,
@@ -342,10 +365,12 @@
       arcTimes[cellIndex] = performance.now() * 0.001;
     }
 
-    function update(dt, time, cells, blueprintMix) {
+    function update(dt, time, cells, blueprintState) {
       const hasCurrent = cells.some((cell) => cell.energized);
       particleMaterial.uniforms.uTime.value = time;
-      particleMaterial.uniforms.uBlueprintMix.value = blueprintMix;
+      particleMaterial.uniforms.uBlueprintOrigin.value.copy(blueprintState.origin);
+      particleMaterial.uniforms.uBlueprintRadius.value = blueprintState.radius;
+      particleMaterial.uniforms.uBlueprintActive.value = blueprintState.active ? 1 : 0;
       arcMaterial.uniforms.uTime.value = time;
 
       routes.forEach((route, index) => {
@@ -360,7 +385,9 @@
         );
         material.uniforms.uPower.value = power;
         material.uniforms.uTime.value = time;
-        material.uniforms.uBlueprintMix.value = blueprintMix;
+        material.uniforms.uBlueprintOrigin.value.copy(blueprintState.origin);
+        material.uniforms.uBlueprintRadius.value = blueprintState.radius;
+        material.uniforms.uBlueprintActive.value = blueprintState.active ? 1 : 0;
         routePowers[index] = power;
       });
     }
