@@ -453,68 +453,175 @@
     return lines;
   }
 
-  function createHmiTexture(cell, energized, scale = 1) {
-    const c = document.createElement("canvas");
-    c.width = Math.round(640 * scale);
-    c.height = Math.round(320 * scale);
-    const ctx = c.getContext("2d");
-    ctx.scale(scale, scale);
-
+  function createHmiDisplay(cell, energized, initialScale = 1, cellIndex = 0) {
+    const canvas = document.createElement("canvas");
+    let ctx;
+    let scale = initialScale;
+    let lastTime = 0;
+    let lastEnergized = Boolean(energized);
     const w = 640;
     const h = 320;
     const pad = 28;
     const maxW = w - pad * 2;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
 
-    ctx.fillStyle = energized ? "#081824" : "#0b1119";
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = energized ? "#38bdf8" : "#273749";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-
-    // Cabeçalho da célula
-    ctx.fillStyle = energized ? "#38bdf8" : "#64748b";
-    ctx.font = "bold 18px monospace";
-    ctx.fillText(cell.code, pad, 44);
-
-    // Título com ajuste automático e até 2 linhas sem cortar
-    ctx.fillStyle = "#f8fafc";
-    let titleSize = 28;
-    ctx.font = `bold ${titleSize}px monospace`;
-    while (titleSize > 20 && ctx.measureText(cell.title).width > maxW * 1.45) {
-      titleSize -= 2;
-      ctx.font = `bold ${titleSize}px monospace`;
+    function resize(nextScale) {
+      if (!Number.isFinite(nextScale) || nextScale <= 0) {
+        throw new RangeError("A escala da HMI tem de ser positiva.");
+      }
+      scale = nextScale;
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Não foi possível criar o contexto da HMI.");
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
     }
-    const titleLines = wrapText(ctx, cell.title, maxW, 2);
-    let yCursor = 82;
-    titleLines.forEach((line) => {
-      ctx.fillText(line, pad, yCursor);
-      yCursor += titleSize + 6;
-    });
 
-    // Estado
-    yCursor = Math.max(yCursor + 8, 152);
-    ctx.fillStyle = energized ? "#22c55e" : "#94a3b8";
-    ctx.font = "bold 19px monospace";
-    ctx.fillText(energized ? "ESTADO: LIGADO [I]" : "ESTADO: EM ESPERA [O]", pad, yCursor);
+    function drawTelemetryChart(time, isEnergized) {
+      const left = 370;
+      const top = 246;
+      const chartWidth = 238;
+      const chartHeight = 58;
+      const plotLeft = left + 38;
+      const plotTop = top + 13;
+      const plotWidth = chartWidth - 46;
+      const plotHeight = chartHeight - 20;
+      const load = isEnergized ? 0.58 + 0.14 * Math.sin(time * 1.7 + cell.code.length) : 0;
 
-    // Lista de stack contida dentro da largura útil
-    const stackText = cell.stack.join(" · ");
-    ctx.fillStyle = "#cbd5e1";
-    ctx.font = "16px monospace";
-    const stackLines = wrapText(ctx, stackText, maxW, 2);
-    let sy = yCursor + 34;
-    stackLines.forEach((sl) => {
-      ctx.fillText(sl, pad, sy);
-      sy += 22;
-    });
+      ctx.fillStyle = "rgba(2, 10, 17, 0.88)";
+      ctx.fillRect(left, top, chartWidth, chartHeight);
+      ctx.strokeStyle = "#29465b";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(left, top, chartWidth, chartHeight);
+      ctx.fillStyle = isEnergized ? "#7dd3fc" : "#8497aa";
+      ctx.font = "13px monospace";
+      ctx.fillText(`P ${Math.max(0, load).toFixed(1)} kW`, left + 8, top + 17);
 
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+      ctx.strokeStyle = "#23384a";
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, plotTop + plotHeight * 0.5);
+      ctx.lineTo(plotLeft + plotWidth, plotTop + plotHeight * 0.5);
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let point = 0; point <= 40; point++) {
+        const x = plotLeft + (point / 40) * plotWidth;
+        const phase = (point / 40) * Math.PI * 4 - time * 2.2;
+        const wave = 0.5 + 0.5 * Math.sin(phase + cellIndex * 0.7);
+        const y = plotTop + plotHeight - load * plotHeight * (0.62 + wave * 0.38);
+        if (point === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = isEnergized ? "#38bdf8" : "#526579";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    function draw(time, isEnergized) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = isEnergized ? "#081824" : "#0b1119";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = isEnergized ? "#38bdf8" : "#273749";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Cabeçalho e título mantêm o contraste para leitura próxima.
+      ctx.fillStyle = isEnergized ? "#38bdf8" : "#64748b";
+      ctx.font = "bold 18px monospace";
+      ctx.fillText(cell.code, pad, 44);
+
+      ctx.fillStyle = "#f8fafc";
+      let titleSize = 28;
+      ctx.font = `bold ${titleSize}px monospace`;
+      while (titleSize > 20 && ctx.measureText(cell.title).width > maxW * 1.45) {
+        titleSize -= 2;
+        ctx.font = `bold ${titleSize}px monospace`;
+      }
+      const titleLines = wrapText(ctx, cell.title, maxW, 2);
+      let yCursor = 82;
+      titleLines.forEach((line) => {
+        ctx.fillText(line, pad, yCursor);
+        yCursor += titleSize + 6;
+      });
+
+      yCursor = Math.max(yCursor + 8, 152);
+      ctx.fillStyle = isEnergized ? "#22c55e" : "#94a3b8";
+      ctx.font = "bold 19px monospace";
+      ctx.fillText(isEnergized ? "ESTADO: LIGADO [I]" : "ESTADO: EM ESPERA [O]", pad, yCursor);
+
+      const stackText = cell.stack.join(" · ");
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "16px monospace";
+      const stackLines = wrapText(ctx, stackText, maxW, 2);
+      let sy = yCursor + 34;
+      stackLines.forEach((line) => {
+        ctx.fillText(line, pad, sy);
+        sy += 22;
+      });
+
+      drawTelemetryChart(time, isEnergized);
+
+      // Linhas e ruído subtis dão textura ao ecrã sem cobrir o texto.
+      ctx.save();
+      ctx.globalAlpha = 0.035;
+      ctx.fillStyle = "#7dd3fc";
+      for (let x = 8; x < w; x += 12) ctx.fillRect(x, 0, 1, h);
+      for (let y = 8; y < h; y += 12) ctx.fillRect(0, y, w, 1);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.045;
+      ctx.fillStyle = "#02060a";
+      for (let y = 4; y < h; y += 6) ctx.fillRect(0, y, w, 1);
+      ctx.restore();
+
+      const noiseFrame = Math.floor(time * 18);
+      ctx.save();
+      for (let i = 0; i < 44; i++) {
+        const seed = Math.sin((i + 1) * 127.1 + noiseFrame * 311.7) * 43758.5453;
+        const x = (seed - Math.floor(seed)) * w;
+        const ySeed = Math.sin((i + 1) * 269.5 + noiseFrame * 183.3) * 24634.6345;
+        const y = (ySeed - Math.floor(ySeed)) * h;
+        ctx.globalAlpha = 0.035;
+        ctx.fillStyle = i % 2 ? "#7dd3fc" : "#ffffff";
+        ctx.fillRect(x, y, 2, 2);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.012 + 0.008 * (0.5 + 0.5 * Math.sin(time * 23));
+      ctx.fillStyle = "#b9f5ff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function update(time, isEnergized) {
+      lastTime = time;
+      lastEnergized = Boolean(isEnergized);
+      draw(lastTime, lastEnergized);
+      texture.needsUpdate = true;
+    }
+
+    function setScale(nextScale) {
+      if (nextScale === scale) return;
+      resize(nextScale);
+      update(lastTime, lastEnergized);
+    }
+
+    resize(initialScale);
+    update(0, energized);
+    return { texture, update, setScale };
   }
 
   let hmiTextureScale = 1.0;
+  let hmiUpdateInterval = 0.125;
+  let hmiLastUpdate = -Infinity;
+  let hmiTime = 0;
   const cellObjects = [];
   const breakerHitboxes = [];
   const componentHitboxes = [];
@@ -702,8 +809,8 @@
     group.add(powerDot);
 
     // Ecrã HMI frontal
-    const hmiTex = createHmiTexture(cell, false, hmiTextureScale);
-    const hmiMat = new THREE.MeshBasicMaterial({ map: hmiTex });
+    const hmiDisplay = createHmiDisplay(cell, false, hmiTextureScale, index);
+    const hmiMat = new THREE.MeshBasicMaterial({ map: hmiDisplay.texture });
     const hmiScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 1.88), hmiMat);
     hmiScreen.position.set(0, 0.38, 0.27);
     group.add(hmiScreen);
@@ -769,7 +876,7 @@
       powerDot,
       group,
       hmiMat,
-      hmiTex
+      hmiDisplay
     };
   }
 
@@ -832,11 +939,7 @@
   const raycaster = new THREE.Raycaster();
 
   function refreshHmi(obj) {
-    const oldTex = obj.hmiTex;
-    obj.hmiTex = createHmiTexture(obj.data, obj.energized, hmiTextureScale);
-    obj.hmiMat.map = obj.hmiTex;
-    obj.hmiMat.needsUpdate = true;
-    oldTex.dispose();
+    obj.hmiDisplay.update(hmiTime, obj.energized);
   }
 
   function refreshHudState() {
@@ -1011,20 +1114,27 @@
       renderer.setPixelRatio(1.0);
       gridHelper.visible = false;
       hmiTextureScale = 0.75;
+      hmiUpdateInterval = 0.2;
     } else if (preset === "high") {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
       gridHelper.visible = true;
       hmiTextureScale = 1.25;
+      hmiUpdateInterval = 1 / 12;
     } else {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       gridHelper.visible = true;
       hmiTextureScale = 1.0;
+      hmiUpdateInterval = 0.125;
     }
+    hmiLastUpdate = -Infinity;
     renderer.setSize(window.innerWidth, window.innerHeight);
     bloomPipeline.setQuality(preset);
     currentSystem.setQuality(preset);
     synopticDiagram.setQuality(preset);
-    cellObjects.forEach((obj) => refreshHmi(obj));
+    cellObjects.forEach((obj) => {
+      obj.hmiDisplay.setScale(hmiTextureScale);
+      refreshHmi(obj);
+    });
   }
 
   if (qualitySelect) {
@@ -1199,6 +1309,12 @@
         obj.powerDot.position.y = 1.82 + (0.5 + 0.5 * Math.sin(elapsed * 5 + obj.index)) * 0.48;
       }
     });
+
+    if (elapsed - hmiLastUpdate >= hmiUpdateInterval) {
+      hmiTime = elapsed;
+      cellObjects.forEach((obj) => obj.hmiDisplay.update(elapsed, obj.energized));
+      hmiLastUpdate = elapsed;
+    }
 
     const energizedCount = cellObjects.filter((c) => c.energized).length;
     const transformerLoad = energizedCount / Math.max(1, cellObjects.length);

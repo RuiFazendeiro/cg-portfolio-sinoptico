@@ -58,6 +58,14 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - A atualização reduzida em baixa limita o custo de CPU e de transferência da textura; média/alta tornam o fluxo mais suave. O painel acrescenta uma malha e uma chamada de desenho.
 - `node --check`, `git diff --check`, o carregamento HTTP e um teste com contexto Canvas simulado passaram; o teste confirmou os cinco ramais, a contagem ligada e o alarme. A legibilidade e a posição final na câmara ainda devem ser confirmadas visualmente no browser.
 
+## Fase 5 — HMI como textura viva
+
+- Mantive os títulos e estados legíveis numa `CanvasTexture`, mas passei a redesenhar o mesmo canvas e reutilizar a mesma textura, em vez de criar uma textura nova a cada atualização.
+- Acrescentei uma grelha de píxeis, scanlines e ruído/flicker de baixa intensidade, além de um gráfico de potência simulado que desliza e acompanha o estado do respetivo disjuntor.
+- A atualização é controlada por preset: baixa `200 ms` (5 Hz) e textura a `0.75×`; média `125 ms` (8 Hz) e textura a `1×`; alta `83,3 ms` (12 Hz) e textura a `1,25×`. As dimensões base são `640 × 320`; em baixa ficam `480 × 240`.
+- O gráfico usa 40 segmentos e fica numa zona reservada abaixo do texto. A textura é marcada para envio à GPU apenas nas atualizações temporizadas ou quando o estado/qualidade muda.
+- `node --check`, `git diff --check` e um teste com contexto Canvas simulado passaram; legibilidade próxima, flicker e custo em baixa ainda requerem confirmação visual no browser.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.
