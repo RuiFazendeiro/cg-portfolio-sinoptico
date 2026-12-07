@@ -47,6 +47,7 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - A ativação começa no ponto atingido pelo clique do botão Blueprint; a tecla `B` usa a interseção do centro do ecrã. A frente percorre de raio `0` a `40` unidades com easing, e ao desligar percorre o caminho inverso a partir do raio atual.
 - As superfícies existentes recebem tonalidade azul/ghost via `onBeforeCompile`; as arestas já registadas são filtradas pela mesma distância e a fronteira recebe cor emissiva para o bloom. Não são criadas cópias das malhas.
 - Parâmetros: largura suave `0.20`, frente brilhante `0.12` unidades e velocidade de convergência `3.5 s⁻¹`. A fronteira fica legível sem parecer uma divisão rígida.
+- Corrigi um ecrã preto causado pela compilação dos materiais Blueprint: o chunk `worldpos_vertex` só declara `worldPosition` quando certas opções de material estão ativas. O shader calcula agora a posição de mundo numa variável própria, incluindo as transformações opcionais de instancing e batching.
 - A compilação dos shaders e a continuidade visual/reversibilidade ainda precisam de ser confirmadas num browser WebGL.
 
 ## O Que Correu Mal / Becoss Sem Saída

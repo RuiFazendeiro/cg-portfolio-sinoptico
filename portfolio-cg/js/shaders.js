@@ -232,7 +232,17 @@
           shader.vertexShader = injectAfterInclude(
             shader.vertexShader,
             "#include <worldpos_vertex>",
-            "vBpWorldPosition = worldPosition.xyz;"
+            `
+              vec4 bpWorldPosition = vec4(transformed, 1.0);
+              #ifdef USE_BATCHING
+                bpWorldPosition = batchingMatrix * bpWorldPosition;
+              #endif
+              #ifdef USE_INSTANCING
+                bpWorldPosition = instanceMatrix * bpWorldPosition;
+              #endif
+              bpWorldPosition = modelMatrix * bpWorldPosition;
+              vBpWorldPosition = bpWorldPosition.xyz;
+            `
           );
           shader.fragmentShader = injectAfterInclude(
             shader.fragmentShader,
