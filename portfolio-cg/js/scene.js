@@ -53,7 +53,14 @@
     pulseDensity: 6.0,
     boost: 0.15
   });
-  const audioEngine = window.PortfolioAudio.createAudioEngine();
+  const audioEngine = window.PortfolioAudio.createAudioEngine({
+    transformerPosition: { x: MAX_X * 0.5, y: 0.2, z: -4.5 },
+    cellPositions: cellsData.map((_, index) => ({
+      x: index * CELL_SPACING - 1.4,
+      y: -1.02,
+      z: 0.72
+    }))
+  });
 
   // Iluminação
   const ambientLight = new THREE.AmbientLight(0xb0c4d8, 0.85);
@@ -1229,6 +1236,7 @@
   const pointerScreen = { x: 0, y: 0 };
   const pointerStart = { x: 0, targetX: 0 };
   const raycaster = new THREE.Raycaster();
+  const audioForward = new THREE.Vector3();
   const lastLookTarget = new THREE.Vector3(camera.position.x, 0.25, 0);
   camera.lookAt(lastLookTarget);
 
@@ -1288,6 +1296,7 @@
     if (!obj) return;
     const changed = obj.energized !== state;
     obj.energized = state;
+    audioEngine.setCellState(index, state);
 
     obj.leverMat.color.setHex(state ? 0x22c55e : 0xef4444);
     obj.ledMat.color.setHex(state ? 0x22c55e : 0xef4444);
@@ -1300,10 +1309,13 @@
     );
 
     if (playSound) {
-      audioEngine.playBreakerClick(state);
+      audioEngine.playBreakerClick(index, state);
     }
     if (changed && (!state || playSound)) {
       currentSystem.triggerArc(index);
+    }
+    if (changed && playSound) {
+      audioEngine.playArcNoise(index);
     }
 
     refreshHmi(obj);
@@ -1445,9 +1457,13 @@
 
   if (audioBtn) {
     audioBtn.addEventListener("click", async () => {
-      const ok = await audioEngine.unlock();
-      audioBtn.classList.toggle("active", ok);
-      audioBtn.textContent = ok ? "Áudio: 50Hz ON" : "Áudio: N/D";
+      const state = await audioEngine.toggleMaster();
+      audioBtn.classList.toggle("active", state === true);
+      audioBtn.textContent = state === null
+        ? "Áudio: N/D"
+        : state
+          ? "Áudio: ON"
+          : "Áudio: OFF";
     });
   }
 
@@ -1502,6 +1518,7 @@
     bloomPipeline.setQuality(preset);
     currentSystem.setQuality(preset);
     currentSystem.setReducedMotion(isReducedMotion());
+    audioEngine.setQuality(preset);
     synopticDiagram.setQuality(preset);
     cellObjects.forEach((obj) => {
       obj.hmiDisplay.setScale(hmiTextureScale);
@@ -1759,8 +1776,10 @@
     });
     const hoverBoost = hoveredCellIndex !== null ? 0.45 : 0.0;
 
+    camera.getWorldDirection(audioForward);
+    audioEngine.updateListener(camera.position, audioForward);
     audioEngine.updateProximityHum(
-      Math.abs(camera.position.x - MAX_X * 0.5),
+      camera.position.distanceTo(powerTransformer.group.position),
       energizedCount
     );
 

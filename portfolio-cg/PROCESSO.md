@@ -84,6 +84,15 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - Com `prefers-reduced-motion: reduce`, os percursos são diretos e duram 0,45 s em vez de 1,65 s, a paralaxe do rato é removida, a poeira fica com movimento muito reduzido, as partículas na GPU passam a metade e as faíscas são desligadas. O CSS também reduz as transições da interface.
 - `node --check`, `git diff --check` e os diagnósticos do editor passaram; o servidor local respondeu com HTTP 200. Não há browser disponível neste ambiente, por isso o funcionamento visual das dobradiças, trajetórias, controlos manuais e visita automática ainda deve ser confirmado no browser. A preferência de movimento reduzido e a duração total também requerem teste no dispositivo final.
 
+## Fase 8 — Som espacial
+
+- O botão de áudio passou a ligar/desligar o ganho principal e começa sempre desligado. A Web Audio API continua opcional; se não existir no browser, a interface apresenta `Áudio: N/D`, sem impedir a cena.
+- O transformador tem um zumbido de 50 Hz com segunda harmónica a 100 Hz, filtrada e posicionada junto ao modelo. O volume depende da distância da câmara e da carga; a frequência sobe subtilmente com o número de células ligadas.
+- Cada célula tem uma voz sinusoidal grave ligada ao seu estado e um `PannerNode` em coordenadas 3D. A posição e orientação do listener seguem a câmara, usando HRTF e atenuação inversa.
+- A comutação combina um impulso de ruído agudo filtrado com um tom grave curto (72–92 Hz). Quando há mudança de estado, um segundo ruído de banda alta imita o arco associado às faíscas.
+- Em baixa, as vozes individuais e o ruído de arco ficam desligados; clique e transformador são reduzidos para 65%. Média/alta mantêm a mistura completa.
+- Todo o áudio é sintetizado, sem ficheiros externos. A interação visual permanece disponível com o master desligado ou sem suporte de áudio. `node --check`/diagnósticos e o teste auditivo em browser ainda são necessários para fechar a validação.
+
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.
 2. **Corte de texto nos ecrãs `CanvasTexture`:** os primeiros testes usavam `.slice(0, 28)` e uma única linha para títulos e *tags*, o que cortou títulos mais longos e a lista de tecnologias junto à margem direita. Substituí por cálculo dinâmico de largura (`measureText`) e quebra de linha controlada.
