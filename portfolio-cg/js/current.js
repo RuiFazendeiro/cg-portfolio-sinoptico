@@ -342,23 +342,34 @@
 
     const routePowers = particleMaterial.uniforms.uRoutePower.value;
     let activePreset = PARTICLE_PRESETS.medium;
+    let activePresetName = "medium";
+    let reducedMotion = false;
 
     function setQuality(name) {
       if (!Object.prototype.hasOwnProperty.call(PARTICLE_PRESETS, name)) {
         throw new RangeError(`Preset de partículas desconhecido: ${name}`);
       }
+      activePresetName = name;
       activePreset = PARTICLE_PRESETS[name];
-      particles.geometry.setDrawRange(0, activePreset.particles);
-      particles.visible = activePreset.particles > 0;
+      const particleCount = Math.floor(activePreset.particles * (reducedMotion ? 0.5 : 1));
+      const sparkCount = reducedMotion ? 0 : activePreset.sparksPerCell;
+      particles.geometry.setDrawRange(0, particleCount);
+      particles.visible = particleCount > 0;
       cableMaterials.forEach((material) => {
         material.uniforms.uEffectScale.value = activePreset.cablePulse;
       });
-      arcMaterial.uniforms.uSparkCount.value = activePreset.sparksPerCell;
-      sparks.visible = activePreset.sparksPerCell > 0;
+      arcMaterial.uniforms.uSparkCount.value = sparkCount;
+      sparks.visible = sparkCount > 0;
+    }
+
+    function setReducedMotion(enabled) {
+      // Reduz partículas e remove as faíscas quando o visitante pede menos movimento.
+      reducedMotion = Boolean(enabled);
+      setQuality(activePresetName);
     }
 
     function triggerArc(cellIndex) {
-      if (!activePreset.sparksPerCell) return;
+      if (reducedMotion || !activePreset.sparksPerCell) return;
       if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= MAX_CELLS) {
         throw new RangeError(`Índice de célula inválido para arco: ${cellIndex}`);
       }
@@ -406,7 +417,7 @@
     }
 
     setQuality("medium");
-    return { setQuality, triggerArc, update, dispose };
+    return { setQuality, setReducedMotion, triggerArc, update, dispose };
   }
 
   window.PortfolioCurrent = {

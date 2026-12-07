@@ -12,6 +12,7 @@
   const enterBtn = document.getElementById("enter-btn");
   const tourBtn = document.getElementById("tour-btn");
   const allOffBtn = document.getElementById("all-off-btn");
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const panelCode = document.getElementById("panel-code");
   const panelTitle = document.getElementById("panel-title");
@@ -84,6 +85,7 @@
     roughness: 0.8,
     metalness: 0.2
   });
+  // O shader cria manchas de reflexo no próprio chão, sem uma segunda câmara.
   floorMat.onBeforeCompile = (shader) => {
     shader.uniforms.uReflectionStrength = {
       value: floorMat.userData.reflectionStrength ?? 1.0
@@ -235,18 +237,22 @@
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: {
+      uTime: { value: 0 },
+      uMotionScale: { value: 1.0 }
+    },
     vertexShader: `
       attribute float aPhase;
       uniform float uTime;
+      uniform float uMotionScale;
       varying float vAlpha;
       void main() {
         vec3 point = position;
-        point.y += sin(uTime * 0.35 + aPhase) * 0.11;
+        point.y += sin(uTime * 0.35 + aPhase) * 0.11 * uMotionScale;
         vec4 viewPosition = modelViewMatrix * vec4(point, 1.0);
         gl_Position = projectionMatrix * viewPosition;
-        gl_PointSize = clamp((2.3 + sin(aPhase + uTime) * 0.8) * (8.0 / -viewPosition.z), 1.0, 3.2);
-        vAlpha = 0.28 + 0.24 * sin(aPhase + uTime * 0.7);
+        gl_PointSize = clamp((2.3 + sin(aPhase + uTime * uMotionScale) * 0.8) * (8.0 / -viewPosition.z), 1.0, 3.2);
+        vAlpha = 0.28 + 0.24 * sin(aPhase + uTime * 0.7 * uMotionScale);
       }
     `,
     fragmentShader: `
@@ -811,6 +817,7 @@
   let hmiUpdateInterval = 0.125;
   let hmiLastUpdate = -Infinity;
   let hmiTime = 0;
+  let activeQuality = qualitySelect ? qualitySelect.value : "medium";
   const cellObjects = [];
   const breakerHitboxes = [];
   const componentHitboxes = [];
@@ -820,6 +827,25 @@
     transparent: true,
     opacity: 0.3,
     depthWrite: false
+  });
+  const doorGlassMaterial = new THREE.MeshStandardMaterial({
+    color: 0x6da4c4,
+    roughness: 0.25,
+    metalness: 0.55,
+    transparent: true,
+    opacity: 0.13,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const doorFrameMaterial = new THREE.MeshStandardMaterial({
+    color: 0x40576b,
+    roughness: 0.42,
+    metalness: 0.72
+  });
+  const doorHandleMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9aa9b8,
+    roughness: 0.28,
+    metalness: 0.85
   });
 
   function addCabinetHardware(group, cell, profile) {
@@ -1076,6 +1102,55 @@
     group.add(hitbox);
     breakerHitboxes.push(hitbox);
 
+    // Duas folhas translúcidas rodam para a frente e deixam ver os componentes.
+    const doorWidth = cabinetWidth * 0.5 - 0.045;
+    const doorHeight = 3.18;
+    const doors = [];
+    const createDoor = (hingeX, leafDirection) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(hingeX, 0, 0.64);
+      const leaf = new THREE.Group();
+      leaf.position.x = leafDirection * doorWidth * 0.5;
+      pivot.add(leaf);
+
+      const pane = new THREE.Mesh(
+        new THREE.BoxGeometry(doorWidth - 0.12, doorHeight - 0.14, 0.035),
+        doorGlassMaterial
+      );
+      pane.position.z = 0.015;
+      leaf.add(pane);
+      blueprint.registerMesh(pane, 24);
+
+      const addFrameBar = (width, height, x, y) => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.075), doorFrameMaterial);
+        bar.position.set(x, y, 0.045);
+        leaf.add(bar);
+      };
+      addFrameBar(doorWidth, 0.07, 0, doorHeight * 0.5);
+      addFrameBar(doorWidth, 0.07, 0, -doorHeight * 0.5);
+      addFrameBar(0.07, doorHeight, -doorWidth * 0.5, 0);
+      addFrameBar(0.07, doorHeight, doorWidth * 0.5, 0);
+
+      const handle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.065, 0.52, 0.09),
+        doorHandleMaterial
+      );
+      handle.position.set(leafDirection * (doorWidth * 0.5 - 0.12), -0.02, 0.11);
+      leaf.add(handle);
+
+      const hingeGeometry = new THREE.CylinderGeometry(0.047, 0.047, 0.24, 10);
+      [-1.12, 0, 1.12].forEach((y) => {
+        const hinge = new THREE.Mesh(hingeGeometry, doorHandleMaterial);
+        hinge.position.set(0, y, 0.025);
+        pivot.add(hinge);
+      });
+
+      group.add(pivot);
+      doors.push(pivot);
+    };
+    createDoor(-cabinetWidth * 0.5, 1);
+    createDoor(cabinetWidth * 0.5, -1);
+
     scene.add(group);
 
     return {
@@ -1089,6 +1164,7 @@
       cellLight,
       powerDot,
       group,
+      doors,
       contactShadow,
       hmiMat,
       hmiDisplay
@@ -1148,10 +1224,48 @@
   let hoveredCellIndex = null;
   let hoveredComponent = null;
   let tourTimer = null;
+  let cameraTransition = null;
   const pointerNdc = new THREE.Vector2();
   const pointerScreen = { x: 0, y: 0 };
   const pointerStart = { x: 0, targetX: 0 };
   const raycaster = new THREE.Raycaster();
+  const lastLookTarget = new THREE.Vector3(camera.position.x, 0.25, 0);
+  camera.lookAt(lastLookTarget);
+
+  function isReducedMotion() {
+    return motionQuery.matches;
+  }
+
+  function startCameraTransition(destination, lookDestination) {
+    // A curva Catmull-Rom passa por pontos intermédios para evitar cortes na câmara.
+    const reduced = isReducedMotion();
+    const start = camera.position.clone();
+    const delta = destination.clone().sub(start);
+    const first = start.clone().addScaledVector(delta, 0.32);
+    const second = start.clone().addScaledVector(delta, 0.68);
+    if (!reduced) {
+      first.y += 0.55;
+      first.z += 0.35;
+      second.y += 0.22;
+      second.z += 0.18;
+    }
+
+    const lookStart = lastLookTarget.clone();
+    const lookDelta = lookDestination.clone().sub(lookStart);
+    const lookFirst = lookStart.clone().addScaledVector(lookDelta, 0.35);
+    const lookSecond = lookStart.clone().addScaledVector(lookDelta, 0.7);
+    if (!reduced) {
+      lookFirst.y += 0.12;
+      lookSecond.y += 0.06;
+    }
+
+    cameraTransition = {
+      elapsed: 0,
+      duration: reduced ? 0.45 : 1.65,
+      positionCurve: new THREE.CatmullRomCurve3([start, first, second, destination]),
+      lookCurve: new THREE.CatmullRomCurve3([lookStart, lookFirst, lookSecond, lookDestination])
+    };
+  }
 
   function refreshHmi(obj) {
     obj.hmiDisplay.update(hmiTime, obj.energized);
@@ -1229,6 +1343,10 @@
     panel.classList.add("hidden");
     targetZ = 9.5;
     targetY = 1.6;
+    startCameraTransition(
+      new THREE.Vector3(targetX, targetY, targetZ),
+      new THREE.Vector3(targetX, 0.25, 0)
+    );
     refreshHudState();
   }
 
@@ -1239,6 +1357,10 @@
     targetX = obj.x;
     targetZ = 6.2;
     targetY = 1.15;
+    startCameraTransition(
+      new THREE.Vector3(targetX, targetY, targetZ),
+      new THREE.Vector3(targetX, 0.25, 0)
+    );
 
     if (energizeIfOff && !obj.energized) {
       await setCellEnergized(index, true, true);
@@ -1268,12 +1390,17 @@
     let tourIndex = 0;
     if (tourBtn) tourBtn.classList.add("active");
     const visit = async () => {
+      if (tourIndex >= cellObjects.length) {
+        stopTour();
+        closePanel();
+        return;
+      }
       const index = tourIndex % cellObjects.length;
       await focusCell(index, true);
       tourIndex += 1;
     };
     visit();
-    tourTimer = window.setInterval(visit, 5200);
+    tourTimer = window.setInterval(visit, 13500);
   }
 
   // O raycast converte a posição do ecrã num ponto do quadro; a tecla B chama o centro.
@@ -1325,6 +1452,7 @@
   }
 
   function applyQualityPreset(preset) {
+    activeQuality = preset;
     if (preset === "low") {
       renderer.setPixelRatio(1.0);
       gridHelper.visible = false;
@@ -1363,11 +1491,17 @@
       lamp.light.intensity = enabled ? (preset === "high" ? 0.55 : 0.28) : 0;
     });
     dust.visible = preset !== "low";
-    dustGeometry.setDrawRange(0, preset === "high" ? dustCount : preset === "medium" ? 64 : 0);
+    dustMaterial.uniforms.uMotionScale.value = isReducedMotion() ? 0.25 : 1.0;
+    const presetDustCount = preset === "high" ? dustCount : preset === "medium" ? 64 : 0;
+    dustGeometry.setDrawRange(
+      0,
+      isReducedMotion() ? Math.floor(presetDustCount / 2) : presetDustCount
+    );
     hmiLastUpdate = -Infinity;
     renderer.setSize(window.innerWidth, window.innerHeight);
     bloomPipeline.setQuality(preset);
     currentSystem.setQuality(preset);
+    currentSystem.setReducedMotion(isReducedMotion());
     synopticDiagram.setQuality(preset);
     cellObjects.forEach((obj) => {
       obj.hmiDisplay.setScale(hmiTextureScale);
@@ -1382,12 +1516,23 @@
       applyQualityPreset(e.target.value);
     });
   }
+  const updateMotionPreference = () => {
+    cameraTransition = null;
+    applyQualityPreset(activeQuality);
+  };
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener("change", updateMotionPreference);
+  } else {
+    motionQuery.addListener(updateMotionPreference);
+  }
+
 
   window.addEventListener(
     "wheel",
     (e) => {
       if (panel && panel.contains(e.target)) return;
       e.preventDefault();
+      cameraTransition = null;
       targetX = THREE.MathUtils.clamp(targetX + e.deltaY * 0.006, MIN_X, MAX_X);
       if (selectedIndex !== null) {
         const closest = cellObjects.reduce((best, item) =>
@@ -1406,6 +1551,9 @@
     keysPressed.add(e.key.toLowerCase());
     if (e.key === "Escape" && selectedIndex !== null) {
       closePanel();
+    }
+    if (["a", "d", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) {
+      cameraTransition = null;
     }
     if (e.key.toLowerCase() === "b") {
       toggleBlueprintMode(
@@ -1432,6 +1580,7 @@
 
     if (e.pointerType === "touch" && pointerStart.x !== 0) {
       const dragDelta = pointerStart.x - e.clientX;
+      cameraTransition = null;
       targetX = THREE.MathUtils.clamp(pointerStart.targetX + dragDelta * 0.018, MIN_X, MAX_X);
     }
 
@@ -1519,22 +1668,43 @@
 
     const moveSpeed = 7.5 * dt;
     if (keysPressed.has("a") || keysPressed.has("arrowleft")) {
+      cameraTransition = null;
       targetX = THREE.MathUtils.clamp(targetX - moveSpeed, MIN_X, MAX_X);
     }
     if (keysPressed.has("d") || keysPressed.has("arrowright")) {
+      cameraTransition = null;
       targetX = THREE.MathUtils.clamp(targetX + moveSpeed, MIN_X, MAX_X);
     }
 
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 1 - Math.exp(-8 * dt));
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 1 - Math.exp(-6 * dt));
-    camera.position.y = THREE.MathUtils.lerp(
-      camera.position.y,
-      targetY - pointerScreen.y * 0.35,
-      1 - Math.exp(-6 * dt)
-    );
+    if (cameraTransition) {
+      cameraTransition.elapsed += dt;
+      const progress = THREE.MathUtils.clamp(
+        cameraTransition.elapsed / cameraTransition.duration,
+        0,
+        1
+      );
+      const eased = progress * progress * (3 - 2 * progress);
+      camera.position.copy(cameraTransition.positionCurve.getPointAt(eased));
+      lastLookTarget.copy(cameraTransition.lookCurve.getPointAt(eased));
+      if (progress >= 1) cameraTransition = null;
+    } else {
+      const parallax = isReducedMotion() ? 0 : 1;
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 1 - Math.exp(-8 * dt));
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 1 - Math.exp(-6 * dt));
+      camera.position.y = THREE.MathUtils.lerp(
+        camera.position.y,
+        targetY - pointerScreen.y * 0.35 * parallax,
+        1 - Math.exp(-6 * dt)
+      );
+      lastLookTarget.set(camera.position.x, 0.25, 0);
+    }
 
-    const lookTargetX = camera.position.x + pointerScreen.x * 0.45;
-    camera.lookAt(lookTargetX, 0.25, 0);
+    const parallax = isReducedMotion() ? 0 : 1;
+    camera.lookAt(
+      lastLookTarget.x + pointerScreen.x * 0.45 * parallax,
+      lastLookTarget.y,
+      lastLookTarget.z
+    );
 
     const elapsed = now * 0.001;
     cellObjects.forEach((obj) => {
@@ -1543,6 +1713,17 @@
         obj.leverPivot.rotation.x,
         desiredRotX,
         1 - Math.exp(-14 * dt)
+      );
+      const doorAngle = selectedIndex === obj.index ? 1.35 : 0;
+      obj.doors[0].rotation.y = THREE.MathUtils.lerp(
+        obj.doors[0].rotation.y,
+        -doorAngle,
+        1 - Math.exp(-7 * dt)
+      );
+      obj.doors[1].rotation.y = THREE.MathUtils.lerp(
+        obj.doors[1].rotation.y,
+        doorAngle,
+        1 - Math.exp(-7 * dt)
       );
       obj.powerDot.visible = obj.energized;
       if (obj.energized) {

@@ -74,7 +74,15 @@ Para medir: abrir o projeto pelo comando do README, selecionar a qualidade, agua
 - Radiadores do transformador, calhas DIN, canaletas laterais, parafusos e bornes passaram a `InstancedMesh`. Mantive a geometria industrial no shader Blueprint, sem gerar uma cópia de arestas por instância.
 - Contagem deduzida dos objetos de hardware existentes: radiadores (14 → 1 chamada), calhas DIN (10 → 5), canaletas (10 → 5), parafusos (20 → 5) e bornes (35 → 5). A soma destes conjuntos passa de 89 para 21 chamadas de desenho, uma redução estrutural de 68; não é uma medição da cena inteira nem substitui a leitura de `renderer.info`.
 - Parâmetros escolhidos: vigas a 5,15 m; tabuleiro a 4,12 m; cones de 4,2 m; poeira entre 64 e 128 pontos; sombra de 512². Estes valores dão escala à sala sem acrescentar pós-processamento ou recursos externos.
-- A validação estática é feita com `node --check` e `git diff --check`. O custo real, o aspeto dos reflexos/cones e a tabela FPS/draw calls ainda precisam de ser medidos no browser; não foram inventados valores.
+- `node --check` e `git diff --check` passaram; o servidor local respondeu com HTTP 200. O custo real, o aspeto dos reflexos/cones e a tabela FPS/draw calls ainda precisam de ser medidos no browser; não foram inventados valores.
+
+## Fase 7 — Câmara, portas e visita
+
+- As aproximações a uma célula e o regresso à vista geral percorrem curvas `CatmullRomCurve3` separadas para a posição da câmara e para o ponto observado. Uma curva `smoothstep` abranda o início e o fim; a navegação manual mantém o amortecimento exponencial que já existia e interrompe a trajetória quando o visitante usa scroll, teclas ou toque.
+- Cada célula tem duas portas de inspeção transparentes, com dobradiças, moldura e puxadores procedurais. Ao focar, as folhas rodam até 1,35 radianos; fecham quando a ficha é fechada ou outra célula é selecionada.
+- A visita `V` percorre as cinco células a cada 13,5 s e regressa à vista geral após a última, durando aproximadamente 69 s. O controlo continua a alternar entre iniciar e parar.
+- Com `prefers-reduced-motion: reduce`, os percursos são diretos e duram 0,45 s em vez de 1,65 s, a paralaxe do rato é removida, a poeira fica com movimento muito reduzido, as partículas na GPU passam a metade e as faíscas são desligadas. O CSS também reduz as transições da interface.
+- `node --check`, `git diff --check` e os diagnósticos do editor passaram; o servidor local respondeu com HTTP 200. Não há browser disponível neste ambiente, por isso o funcionamento visual das dobradiças, trajetórias, controlos manuais e visita automática ainda deve ser confirmado no browser. A preferência de movimento reduzido e a duração total também requerem teste no dispositivo final.
 
 ## O Que Correu Mal / Becoss Sem Saída
 1. **Ecrã preto após ligar o `shaders.js`:** ao substituir `busMat` pelo `ShaderMaterial` no barramento principal, ficou uma referência solta a `busMat` na criação dos *risers* das células (`Uncaught ReferenceError: busMat is not defined`), interrompendo o script antes de iniciar o loop de animação. Corrigido mantendo `busMat` para os *risers* e usando `busShader.material` no barramento principal.

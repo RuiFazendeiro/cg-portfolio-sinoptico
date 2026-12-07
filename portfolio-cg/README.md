@@ -20,7 +20,7 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 - Clique numa celula: aproximar, abrir a ficha e energizar o disjuntor.
 - Clique num modulo `I/O`, `PLC`, `K1` ou `F`: inspecionar diretamente esse componente.
 - Teclas `1` a `5`: saltar para uma célula.
-- Tecla `V` ou botão `Visita`: iniciar/parar uma visita automática.
+- Tecla `V` ou botão `Visita`: iniciar/parar uma visita cinematográfica de cerca de 69 segundos; abre as portas da célula visitada.
 - Tecla `O` ou botão `Tudo OFF`: desligar todas as células.
 - Tecla B: alternar o modo Blueprint.
 - ESC: fechar a ficha.
@@ -41,7 +41,7 @@ O estado dos disjuntores e guardado localmente no browser para que uma visita po
 
 ## Limites conhecidos
 
-O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O bloom fica desligado em baixa e usa meia resolução em média e alta. Em baixa, as sombras reais, os cones de luz e a poeira ficam desligados; usam-se sombras de contacto falsas e reflexos de chão reduzidos. A telemetria indica o custo CPU aproximado das passagens de bloom; não é uma medição do tempo de execução da GPU. O audio e sintetizado no browser e limita-se ao zumbido e aos cliques de interacao; nao usa ficheiros externos nem e apresentado como projeto musical do autor.
+O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O bloom fica desligado em baixa e usa meia resolução em média e alta. Em baixa, as sombras reais, os cones de luz e a poeira ficam desligados; usam-se sombras de contacto falsas e reflexos de chão reduzidos. A preferência `prefers-reduced-motion` encurta os percursos da câmara, desativa a paralaxe e reduz partículas. A telemetria indica o custo CPU aproximado das passagens de bloom; não é uma medição do tempo de execução da GPU. O audio e sintetizado no browser e limita-se ao zumbido e aos cliques de interacao; nao usa ficheiros externos nem e apresentado como projeto musical do autor.
 
 Para a nota técnica, registe o texto de telemetria visível no rodapé em baixa, média e alta qualidade, tanto no modo industrial como no modo Blueprint.
 
