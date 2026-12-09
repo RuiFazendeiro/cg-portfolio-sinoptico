@@ -84,7 +84,7 @@ O funcionamento, os parâmetros e as limitações de cada destaque estão descri
 - O tempo associado ao bloom na telemetria é uma aproximação do tempo CPU de submissão dos passes, não o tempo de GPU.
 - A compilação dos shaders, a reversibilidade e legibilidade do Blueprint, a leitura dos HMI, a iluminação, as portas, a câmara, o toque e o som precisam de teste visual/auditivo num browser atual.
 - A visita automática está configurada para cerca de 69 segundos, mas deve ser cronometrada na versão final antes de ser usada no vídeo.
-- À data deste registo, falta gravar e incluir no pacote o vídeo de 60–90 segundos pedido no enunciado. Depois de o produzir, é necessário recriar e voltar a verificar o ZIP final.
+- A primeira gravação excedia os 90 segundos e incluía conteúdo externo. A correção e o estado atual do vídeo estão documentados em “Revisão visual final”.
 
 ## 7. Próximos passos antes da submissão
 
@@ -97,3 +97,38 @@ O funcionamento, os parâmetros e as limitações de cada destaque estão descri
 ## 8. Ferramentas e autoria
 
 O código da cena, os shaders próprios, a interação e os dados apresentados são atribuídos ao autor. O desenvolvimento foi apoiado pelo GitHub Copilot, declarado em `DECLARACAO.md`. O projeto inclui Three.js r160 sob licença MIT; as restantes funcionalidades usam APIs do browser. A declaração completa de autoria, ferramentas, recursos e licenças está em `DECLARACAO.md`.
+
+## Revisão visual final
+
+Em 9 de dezembro, revi o vídeo da gravação e comparei os sinais visuais com o código. Esta foi uma inspeção da gravação, não uma sessão de browser reproduzível no mesmo computador. Por isso, os sinais que dependem do gravador, da compressão ou do desempenho de uma máquina não foram usados como justificação para alterar a cena.
+
+| ID | Observação e causa identificada | Decisão / solução |
+| --- | --- | --- |
+| V-01 | A gravação original dura 101,68 s. Por volta de 01:25 abre uma página/PDF fora do portefólio e a captura continua. A causa é o fluxo de gravação e a navegação externa, não um defeito do código. | Criei `video-entrega-84s.mp4`, preservando o original, cortado antes da mudança de página. Verifiquei duração de 84 s, descodificação integral e o último fotograma ainda dentro do portefólio. Commit `3e7c623` (`fix: V-01 trim video to submission length`). |
+| V-02 | A telemetria visível no vídeo regista 21 FPS / 48,7 ms por frame e 23 FPS / 43,3 ms por frame em qualidade média. O valor vem do loop de animação em `scene.js`; a gravação não isola o custo da cena do custo adicional de captura nem identifica o computador. O código já limita o pixel ratio a 1,5 em média e desliga sombras em baixa. | Adiado: não reduzi a qualidade nem removi efeitos sem medição reproduzível na máquina de avaliação. A causa específica não está confirmada. Medir a cena sem gravador em baixa/média/alta antes de decidir uma alteração. |
+| V-03 | Uma barra vertical de controlos do gravador aparece à direita e cobre parte das fichas. Não pertence ao DOM nem ao canvas da aplicação; é uma sobreposição da ferramenta de captura. | Não alterei CSS nem recortei o vídeo: o recorte também removeria conteúdo da ficha. Regravar com a barra oculta ou fora da área capturada. |
+| V-04 | O título branco do HMI apresenta um halo suave. O código usa texto quase branco na `CanvasTexture` e o pipeline de bloom extrai pixels acima do limiar 0,78 e compõe com intensidade 0,85. A gravação comprimida não permite separar com segurança o bloom intencional da suavização introduzida pelo vídeo. | Classificado como provável contribuição da compressão e não reproduzido numa captura direta do browser. Não alterei bloom, brilho ou contraste para evitar mudar a identidade visual sem confirmação. Comparar browser com bloom ligado/desligado antes de ajustar. |
+
+### Verificações e limitações desta revisão
+
+- Não foram confirmados z-fighting, shadow acne, cabos desconectados, peças flutuantes, estados contraditórios ou câmara a atravessar geometria nos fotogramas revistos. A amostragem do vídeo não substitui uma revisão fotograma a fotograma.
+- O vídeo tem um ruído de áudio muito baixo e não demonstra o áudio procedural. Como o áudio é opcional, não alterei a aplicação; se o som for um destaque, deve ser gravado e ouvido numa nova captura.
+- Não alterei ficheiros JavaScript nesta revisão. Portanto, não há um “depois” de `node --check` a comparar; a consola do browser não foi inspecionada, pois a correção V-01 foi apenas um corte de vídeo e os restantes sinais não justificaram alterações ao código.
+- Becos sem saída: tentei isolar a causa dos FPS apenas a partir da telemetria gravada, mas sem dispositivo/browser identificados não é possível separar carga da aplicação e carga da captura; evitei mexer nos presets. Também não apliquei um corte lateral para esconder a barra do gravador, porque cortaria a ficha e os controlos da aplicação.
+
+### Estado final dos itens da revisão
+
+| ID | Estado | Ficheiro alterado | Commit |
+| --- | --- | --- | --- |
+| V-01 | corrigido | `portfolio-cg/video-entrega-84s.mp4` | `3e7c623` |
+| V-02 | adiado; causa de desempenho por confirmar na máquina-alvo | — | — |
+| V-03 | não reproduzível na aplicação; sobreposição do gravador | — | — |
+| V-04 | provável compressão; não reproduzido sem compressão direta | — | — |
+
+### Verificações manuais antes de regravar
+
+1. Abrir o projeto pelo comando do README e testar as teclas `1–5`, `V`, `O`, `B`, `ESC`, scroll e toque.
+2. Em cada preset, deixar a câmara estabilizar e registar FPS, ms/frame e draw calls sem gravador; testar com uma célula ligada e com todas desligadas.
+3. Comparar o HMI e o bloom numa captura direta, confirmar a leitura dos textos e observar a transição Blueprint em ambos os sentidos.
+4. Confirmar os estados dos disjuntores, LEDs, diagrama e HUD, incluindo a persistência após atualizar a página.
+5. Regravar com a barra do gravador oculta, sem abrir links externos, e confirmar duração de 60–90 s, enquadramento e áudio pretendido.

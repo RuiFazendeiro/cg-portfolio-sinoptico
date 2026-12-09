@@ -9,7 +9,7 @@
 ## Assistencia de inteligencia artificial
 
 - **Ferramenta:** GitHub Copilot, assistente de IA integrado no VS Code.
-- **Fases em que foi usado:** fases 0 a 9. O apoio incluiu leitura e alteração de código, depuração, implementação das técnicas gráficas e de áudio, revisão de documentação e sugestões de validação.
+- **Fases em que foi usado:** fases 0 a 9 e revisão visual final (9 de dezembro de 2026). O apoio incluiu leitura e alteração de código, depuração, implementação das técnicas gráficas e de áudio, análise da gravação, inspeção do código relacionado, revisão de documentação e sugestões de validação.
 - A assistência de IA não substitui a autoria dos projetos apresentados nas fichas. A escolha do conteúdo e a responsabilidade pela revisão, integração, medições e entrega final são do autor.
 
 ## Ferramentas e bibliotecas
