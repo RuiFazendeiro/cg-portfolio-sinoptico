@@ -104,7 +104,7 @@ Em 9 de dezembro, revi o vídeo da gravação e comparei os sinais visuais com o
 
 | ID | Observação e causa identificada | Decisão / solução |
 | --- | --- | --- |
-| V-01 | A gravação original dura 101,68 s. Por volta de 01:25 abre uma página/PDF fora do portefólio e a captura continua. A causa é o fluxo de gravação e a navegação externa, não um defeito do código. | Criei `video-entrega-84s.mp4`, preservando o original, cortado antes da mudança de página. Verifiquei duração de 84 s, descodificação integral e o último fotograma ainda dentro do portefólio. Commit `3e7c623` (`fix: V-01 trim video to submission length`). |
+| V-01 | A gravação original dura 101,68 s. Por volta de 01:25 abre uma página/PDF fora do portefólio e a captura continua. A causa é o fluxo de gravação e a navegação externa, não um defeito do código. | Criei `video-entrega-84s.mp4`, preservando o original, cortado antes da mudança de página. Verifiquei duração de 84 s, descodificação integral e o último fotograma ainda dentro do portefólio. Incluí o vídeo e a documentação atualizada em `portfolio-cg-entrega.zip`; commits `3e7c623` (`fix: V-01 trim video to submission length`) e `ea97c1c` (`fix: V-01 include trimmed video in deliverable`). |
 | V-02 | A telemetria visível no vídeo regista 21 FPS / 48,7 ms por frame e 23 FPS / 43,3 ms por frame em qualidade média. O valor vem do loop de animação em `scene.js`; a gravação não isola o custo da cena do custo adicional de captura nem identifica o computador. O código já limita o pixel ratio a 1,5 em média e desliga sombras em baixa. | Adiado: não reduzi a qualidade nem removi efeitos sem medição reproduzível na máquina de avaliação. A causa específica não está confirmada. Medir a cena sem gravador em baixa/média/alta antes de decidir uma alteração. |
 | V-03 | Uma barra vertical de controlos do gravador aparece à direita e cobre parte das fichas. Não pertence ao DOM nem ao canvas da aplicação; é uma sobreposição da ferramenta de captura. | Não alterei CSS nem recortei o vídeo: o recorte também removeria conteúdo da ficha. Regravar com a barra oculta ou fora da área capturada. |
 | V-04 | O título branco do HMI apresenta um halo suave. O código usa texto quase branco na `CanvasTexture` e o pipeline de bloom extrai pixels acima do limiar 0,78 e compõe com intensidade 0,85. A gravação comprimida não permite separar com segurança o bloom intencional da suavização introduzida pelo vídeo. | Classificado como provável contribuição da compressão e não reproduzido numa captura direta do browser. Não alterei bloom, brilho ou contraste para evitar mudar a identidade visual sem confirmação. Comparar browser com bloom ligado/desligado antes de ajustar. |
@@ -120,7 +120,7 @@ Em 9 de dezembro, revi o vídeo da gravação e comparei os sinais visuais com o
 
 | ID | Estado | Ficheiro alterado | Commit |
 | --- | --- | --- | --- |
-| V-01 | corrigido | `portfolio-cg/video-entrega-84s.mp4` | `3e7c623` |
+| V-01 | corrigido | `portfolio-cg/video-entrega-84s.mp4`, `portfolio-cg-entrega.zip` | `3e7c623`, `ea97c1c` |
 | V-02 | adiado; causa de desempenho por confirmar na máquina-alvo | — | — |
 | V-03 | não reproduzível na aplicação; sobreposição do gravador | — | — |
 | V-04 | provável compressão; não reproduzido sem compressão direta | — | — |
