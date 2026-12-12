@@ -179,12 +179,12 @@
     void main() {
       float startTime = arcStart(aCell);
       float age = uTime - startTime - aDelay;
-      bool active = aSeed < uSparkCount && age >= 0.0 && age < uLifetime;
-      float fade = active ? 1.0 - age / uLifetime : 0.0;
+      bool sparkIsActive = aSeed < uSparkCount && age >= 0.0 && age < uLifetime;
+      float fade = sparkIsActive ? 1.0 - age / uLifetime : 0.0;
       vec3 position = aOrigin + aVelocity * max(age, 0.0);
       position += 0.5 * uGravity * max(age, 0.0) * max(age, 0.0);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      gl_PointSize = active ? (4.0 + aSeed / 32.0 * 5.0) * fade : 0.0;
+      gl_PointSize = sparkIsActive ? (4.0 + aSeed / 32.0 * 5.0) * fade : 0.0;
       vAlpha = fade;
       vSeed = aSeed;
     }

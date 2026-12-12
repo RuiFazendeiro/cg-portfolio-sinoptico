@@ -1,6 +1,6 @@
 # Registo do Processo — Quadro Sinóptico 3D
 
-Este registo acompanha a evolução do portefólio desde o primeiro protótipo até à preparação da entrega. A sequência e as alterações foram confrontadas com o histórico Git e com o código atual. Os parâmetros técnicos estão descritos em `NOTAS_TECNICAS.md`; este documento regista sobretudo as decisões, as iterações, os problemas encontrados e o estado da validação. Não apresenta como medidos resultados que não foram recolhidos num browser real.
+Este registo acompanha a evolução do portefólio desde o primeiro protótipo até à preparação da entrega. A sequência e as alterações foram confrontadas com o histórico Git e com o código atual. Os parâmetros técnicos estão descritos em `NOTAS_TECNICAS.md`; este documento regista sobretudo as decisões, as iterações, os problemas encontrados e o estado da validação. Distingue as leituras observadas numa gravação de medições controladas num browser e equipamento identificados.
 
 ## 1. Ponto de partida e conceito
 
@@ -56,17 +56,17 @@ As alterações seguintes foram desenvolvidas em etapas separadas e registadas n
 3. **Texto cortado nos HMI:** títulos e listas de tecnologias excediam uma largura fixa. Troquei o corte simples por medição de texto (`measureText`) e quebra de linha controlada.
 4. **Protótipo musical sem ligação ao conteúdo:** a sequência e a FFT não correspondiam a nenhuma célula do portefólio. Foram removidas, mantendo áudio apenas onde reforça a ação e a localização.
 5. **Custo potencial de arestas e resolução:** gerar arestas para muitas malhas e renderizar sempre à resolução máxima podia penalizar portáteis. A resposta foi oferecer presets, reduzir efeitos em baixa e instanciar peças repetidas. O registo estrutural de hardware estima que os grupos de radiadores, calhas, canaletas, parafusos e bornes passem de 89 para 21 chamadas; este cálculo diz respeito apenas a esses grupos, não ao total da cena nem a uma medição de FPS.
-6. **Limite de verificação visual:** as verificações de sintaxe e de carregamento HTTP não confirmam a compilação dos shaders nem a qualidade visual e auditiva. A validação final em browser continua a ser necessária e não deve ser substituída por esses testes.
+6. **Limite de verificação visual:** as verificações de sintaxe e de carregamento HTTP, por si sós, não confirmam shaders nem qualidade visual/auditiva. A captura de 12 de dezembro confirma o arranque e um percurso após a correção, mas não substitui os testes interativos ainda pendentes descritos na secção 6.
 
 ## 5. Destaques técnicos escolhidos
 
-Os três destaques foram escolhidos por corresponderem a trabalho implementado e explicável, não apenas a elementos decorativos:
+O enunciado pede até três destaques, indicando onde aparecem e o que os distingue, acompanhados por uma nota técnica. Os três abaixo foram selecionados pela evidência técnica que o código e a gravação permitem sustentar, não apenas pelo aspeto visual. Os detalhes, parâmetros, problemas e leituras observadas estão em `NOTAS_TECNICAS.md`.
 
-- **Corrente visível e partículas na GPU:** a potência de cada ramal depende do estado da célula; o vertex shader calcula a posição das partículas nas curvas. Os presets limitam as quantidades e `prefers-reduced-motion` reduz o movimento.
-- **Frente espacial do Blueprint:** uma frente de distância em espaço do mundo altera os materiais existentes e revela arestas sem criar uma segunda cópia dos sólidos.
-- **Bloom próprio:** extração de brilho, blur gaussiano separável e composição com tone mapping são implementados sem `EffectComposer`.
+1. **Corrente e partículas calculadas na GPU.** **Onde mostrar:** `00:25–00:46` do vídeo analisado em 12 de dezembro, durante a passagem pelas cinco células; `1–5` selecionam diretamente uma célula, mas a gravação não mostra as teclas usadas. **O que o distingue:** os pulsos dependem do estado dos ramais e as posições das partículas nas curvas são calculadas no vertex shader. Assim, a corrente representa o estado funcional do quadro, em vez de ser apenas uma animação decorativa.
+2. **Frente espacial do Blueprint.** **Onde mostrar:** `01:00–01:20`, com o botão `[B] Blueprint` ativo; a tecla `B` também alterna o modo. **O que o distingue:** uma frente de distância no espaço do mundo revela materiais e arestas sobre os sólidos existentes, sem criar uma segunda cópia da geometria. A reversão está prevista no código, mas não é demonstrada claramente neste trecho.
+3. **Bloom implementado no projeto.** **Onde mostrar:** `00:25–00:46`, nos ecrãs HMI e indicadores luminosos. **O que o distingue:** o efeito é construído com extração, blur separável e composição próprios, sem `EffectComposer`; a qualidade baixa desliga os passes de bloom. O vídeo mostra o resultado, não uma comparação controlada ligado/desligado.
 
-O funcionamento, os parâmetros e as limitações de cada destaque estão descritos em `NOTAS_TECNICAS.md`. A distinção que se pretende demonstrar é técnica e visual, mas ainda requer medições e confirmação no browser para ser avaliada como resultado acabado.
+Os timestamps são do vídeo final `video-entrega.mp4`, com 86,95 segundos; a gravação anterior de 84 segundos foi substituída. Os atalhos indicados estão documentados na interface/código, mas não se afirma que foram usados se o vídeo não os mostrar. As notas técnicas distinguem parâmetros do código de leituras HUD e identificam o que continua por confirmar.
 
 ## 6. Validação e estado atual
 
@@ -76,31 +76,32 @@ O funcionamento, os parâmetros e as limitações de cada destaque estão descri
 - `git diff --check` e diagnósticos do editor foram usados para detetar erros de sintaxe e formatação.
 - O servidor `python3 -m http.server` foi iniciado e respondeu com HTTP 200 para o índice e recursos do projeto.
 - Foi registado um teste com contexto Canvas simulado para confirmar a presença dos cinco ramais, a contagem de células ligadas e o alarme do diagrama. Esse teste não valida a apresentação visual no browser.
-- O ZIP foi verificado quanto à integridade e à presença dos ficheiros do projeto. Esta verificação estrutural não substitui uma execução visual da versão extraída.
+- O ZIP existente foi verificado quanto à integridade e à presença dos ficheiros do projeto. Esta verificação estrutural não substitui uma execução visual da versão extraída.
+- Em 12 de dezembro, após a correção de um identificador GLSL reservado, uma captura do browser mostrou a cena e uma ficha de projeto sem erros de shader na consola. É uma confirmação visual de um percurso de arranque, não uma validação exaustiva de todos os modos e controlos.
 
 ### O que ainda não foi medido ou confirmado
 
-- Não há medições guardadas de FPS, ms por frame ou draw calls totais para cada combinação de qualidade e modo. A telemetria apresenta esses valores durante a execução, mas sem um registo de medições com computador, browser, estado da cena e qualidade identificados não é possível afirmar que a meta de desempenho foi atingida.
+- A gravação analisada mostra leituras pontuais de FPS, ms/frame, draws e tempo CPU do bloom. Não foram recolhidas medições controladas para cada combinação de qualidade e modo; sem identificação do computador e do browser, e sem separar o custo da captura, não é possível afirmar que uma meta de desempenho foi atingida.
 - O tempo associado ao bloom na telemetria é uma aproximação do tempo CPU de submissão dos passes, não o tempo de GPU.
-- A compilação dos shaders, a reversibilidade e legibilidade do Blueprint, a leitura dos HMI, a iluminação, as portas, a câmara, o toque e o som precisam de teste visual/auditivo num browser atual.
-- A visita automática está configurada para cerca de 69 segundos, mas deve ser cronometrada na versão final antes de ser usada no vídeo.
-- A primeira gravação excedia os 90 segundos e incluía conteúdo externo. A correção e o estado atual do vídeo estão documentados em “Revisão visual final”.
+- A captura posterior à correção confirma rendering sem erro de shader naquele percurso. A reversibilidade do Blueprint, os vários presets, a leitura dos HMI, a iluminação, as portas, a câmara, o toque e o som ainda precisam de testes direcionados num browser atual.
+- A visita automática está configurada para cerca de 69 segundos, mas a duração não foi cronometrada na versão final.
+- O vídeo final dura 86,95 segundos, não tem faixa de áudio e mantém uma página externa aproximadamente entre `00:18–00:23`, conforme decisão do autor. Está incluído no pacote como `video-entrega.mp4`.
 
 ## 7. Próximos passos antes da submissão
 
-1. Executar a versão extraída do ZIP num browser atual e confirmar os controlos, os shaders, o Blueprint, as fichas e as ligações externas.
-2. Registar o browser, o dispositivo e as medições de telemetria em baixa, média e alta, nos modos industrial e Blueprint. Não apresentar o tempo CPU do bloom como medição GPU.
-3. Testar o áudio ligado/desligado e `prefers-reduced-motion`; confirmar também a duração e o percurso da visita automática.
-4. Gravar um vídeo contínuo de 60–90 segundos que mostre a navegação e pelo menos um destaque técnico.
-5. Recriar o ZIP com o código, os recursos, o vídeo e a documentação; extrair o ZIP e repetir o teste de execução pelo comando do README.
+1. Executar a versão extraída do ZIP num browser atual e confirmar os controlos, o Blueprint nos dois sentidos, as fichas e as ligações externas.
+2. Se forem necessárias afirmações de desempenho, registar browser, dispositivo, estado da cena e medições em baixa, média e alta, nos modos industrial e Blueprint, sem gravador. Não apresentar o tempo CPU do bloom como medição GPU.
+3. Testar o áudio ligado/desligado e `prefers-reduced-motion`; cronometrar também a visita automática.
+4. Confirmar no portal de submissão que o tamanho do ZIP, incluindo o vídeo final, está dentro do limite permitido.
+5. Testar manualmente a versão extraída do ZIP nos controlos, estados e browsers relevantes; a validação de arquivo e carregamento HTTP não substitui esse teste visual.
 
 ## 8. Ferramentas e autoria
 
 O código da cena, os shaders próprios, a interação e os dados apresentados são atribuídos ao autor. O desenvolvimento foi apoiado pelo GitHub Copilot, declarado em `DECLARACAO.md`. O projeto inclui Three.js r160 sob licença MIT; as restantes funcionalidades usam APIs do browser. A declaração completa de autoria, ferramentas, recursos e licenças está em `DECLARACAO.md`.
 
-## Revisão visual final
+## Revisão visual de 9 de dezembro (gravação anterior)
 
-Em 9 de dezembro, revi o vídeo da gravação e comparei os sinais visuais com o código. Esta foi uma inspeção da gravação, não uma sessão de browser reproduzível no mesmo computador. Por isso, os sinais que dependem do gravador, da compressão ou do desempenho de uma máquina não foram usados como justificação para alterar a cena.
+Em 9 de dezembro, revi a gravação anterior e comparei os sinais visuais com o código. Esta foi uma inspeção do vídeo, não uma sessão de browser reproduzível no mesmo computador. Os itens V-01 a V-04 abaixo pertencem a essa gravação e não devem ser confundidos com a análise da gravação nova, registada no seguimento de 12 de dezembro.
 
 | ID | Observação e causa identificada | Decisão / solução |
 | --- | --- | --- |
@@ -125,10 +126,39 @@ Em 9 de dezembro, revi o vídeo da gravação e comparei os sinais visuais com o
 | V-03 | não reproduzível na aplicação; sobreposição do gravador | — | — |
 | V-04 | provável compressão; não reproduzido sem compressão direta | — | — |
 
-### Verificações manuais antes de regravar
+### Verificações manuais que permanecem pendentes
 
 1. Abrir o projeto pelo comando do README e testar as teclas `1–5`, `V`, `O`, `B`, `ESC`, scroll e toque.
 2. Em cada preset, deixar a câmara estabilizar e registar FPS, ms/frame e draw calls sem gravador; testar com uma célula ligada e com todas desligadas.
 3. Comparar o HMI e o bloom numa captura direta, confirmar a leitura dos textos e observar a transição Blueprint em ambos os sentidos.
 4. Confirmar os estados dos disjuntores, LEDs, diagrama e HUD, incluindo a persistência após atualizar a página.
-5. Regravar com a barra do gravador oculta, sem abrir links externos, e confirmar duração de 60–90 s, enquadramento e áudio pretendido.
+5. Para a gravação final, confirmar enquadramento e áudio pretendido; decidir se o segmento da página externa é cortado e se a gravação atual substitui o vídeo anterior no pacote.
+
+## Seguimento da validação — 12 de dezembro
+
+### Correção do shader e validação no browser
+
+Uma captura do browser mostrou que o vertex shader das faíscas não compilava: o compilador WebGL rejeitou `active` como palavra reservada. Renomeei o identificador para `sparkIsActive` em `js/current.js` e atualizei a mesma versão no ZIP existente, preservando o vídeo anterior de 84 segundos. A sintaxe JavaScript e a integridade do ZIP foram verificadas. Uma captura posterior mostrou a cena e uma ficha de projeto renderizadas sem erros WebGL de shader na consola. Ficaram visíveis um 404 de `favicon.ico` e um aviso de depreciação do build global de Three.js, sem evidência de que impedissem a experiência.
+
+Esta validação confirma o arranque e o percurso mostrados na captura, não todos os estados interativos. Os testes manuais de `ESC`, `1–5`, `O`, `V`, `B`, persistência, áudio, movimento reduzido e reversão do Blueprint ainda não estão registados como concluídos.
+
+### Gravação analisada e leituras HUD
+
+O ficheiro `Gravação do ecrã .mp4`, na raiz do repositório, tem 86,95 segundos, resolução 2876 × 1552, vídeo H.264 e cerca de 63,5 MB. A descodificação integral terminou sem erros e o ficheiro não contém faixa de áudio. Entre aproximadamente `00:18–00:23`, mostra uma página externa de perfil/projeto; esse conteúdo foi observado, mas não há informação suficiente para concluir se é intencional ou se deve ser removido.
+
+As leituras abaixo foram transcritas do HUD durante a gravação. A cadência média do ficheiro de vídeo não é FPS da aplicação. As leituras HUD também não são um benchmark: o computador e o browser não foram identificados, a gravação pode afetar o desempenho e o estado da cena varia. O valor de bloom é CPU, não GPU.
+
+| Instante | FPS | ms/frame | Draws | Bloom |
+| --- | ---: | ---: | ---: | --- |
+| `00:30` | 58 | 19,2 | 128 | 0,00 ms CPU |
+| `00:45` | 60 | 16,7 | 90 | 0,10 ms CPU |
+| `01:00` | 58 | 17,6 | 82 | 0,00 ms CPU |
+| `01:15` | 56 | 17,9 | 206 | 0,00 ms CPU |
+
+As quatro amostras não permitem atribuir diferenças de FPS ou draws a um efeito isolado, nem demonstram a meta de desempenho em todas as qualidades. Foram acrescentadas às `NOTAS_TECNICAS.md` como observações da gravação, com essa limitação explícita.
+
+### Estado do pacote e dos destaques
+
+Os três destaques estão agora associados a instantes concretos: corrente/partículas `00:25–00:46`, Blueprint `01:00–01:20` e bloom `00:25–00:46`. Os atalhos correspondentes estão documentados, mas não se afirma que foram premidos se não forem visíveis. As notas técnicas incluem os parâmetros efetivamente encontrados no código, as tentativas documentadas e a distinção entre valores configurados e observações do HUD.
+
+O autor confirmou que o vídeo fica como está, incluindo a passagem pela página externa. A gravação final foi copiada para `portfolio-cg/video-entrega.mp4`; o original na raiz foi preservado. O novo `portfolio-cg-entrega.zip` inclui o código, os quatro documentos atualizados e o vídeo final. A integridade do arquivo e o carregamento HTTP da versão extraída foram verificados; continuam pendentes os testes manuais de interação e a confirmação do limite de tamanho do portal.

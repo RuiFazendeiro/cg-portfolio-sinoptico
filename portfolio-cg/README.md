@@ -24,18 +24,20 @@ Abra http://localhost:8000 no browser. O projeto nao deve ser aberto diretamente
 - Teclas `1` a `5`: saltar para uma célula.
 - Tecla `V` ou botão `Visita`: iniciar/parar uma visita cinematográfica de cerca de 69 segundos; abre as portas da célula visitada.
 - Tecla `O` ou botão `Tudo OFF`: desligar todas as células.
-- Tecla B: alternar o modo Blueprint.
+- Tecla `B`: alternar o modo Blueprint.
 - ESC: fechar a ficha.
 - Áudio: ligar/desligar o som procedural espacial (zumbidos, relés e arcos).
 - Qualidade: escolher baixa, media ou alta.
 
 ## Destaques técnicos selecionados
 
-1. **Corrente e partículas na GPU:** pulsos percorrem cabos energizados e as partículas calculam a posição ao longo das curvas no vertex shader.
-2. **Modo Blueprint:** uma frente espacial revela superfícies e arestas a partir do ponto de ativação, sem duplicar os sólidos.
-3. **Bloom próprio:** extração de zonas luminosas, desfoque gaussiano separável e composição com tone mapping, sem EffectComposer ou bibliotecas adicionais.
+Os timestamps abaixo referem-se ao vídeo final `video-entrega.mp4`, incluído neste pacote (86,95 segundos). A passagem pela página externa entre `00:18–00:23` foi mantida.
 
-As notas técnicas destes três destaques estão em [`NOTAS_TECNICAS.md`](./NOTAS_TECNICAS.md). Os valores de desempenho permanecem assinalados para preenchimento com medições reais.
+1. **Corrente e partículas na GPU** (`00:25–00:46`): pulsos percorrem cabos energizados e as partículas calculam a posição ao longo das curvas no vertex shader.
+2. **Modo Blueprint** (`01:00–01:20`): uma frente espacial revela superfícies e arestas a partir do ponto de ativação, sem duplicar os sólidos.
+3. **Bloom próprio** (`00:25–00:46`): extração de zonas luminosas, desfoque gaussiano separável e composição com tone mapping, sem EffectComposer ou bibliotecas adicionais.
+
+As notas técnicas destes três destaques estão em [`NOTAS_TECNICAS.md`](./NOTAS_TECNICAS.md). As leituras pontuais observadas na gravação são identificadas como tal; ainda faltam medições controladas para comparar o desempenho.
 
 ## Conteudo
 
@@ -47,8 +49,8 @@ O estado dos disjuntores e guardado localmente no browser para que uma visita po
 
 O modo de qualidade reduz pixel ratio e elementos de grelha; o antialiasing e definido na criacao do renderer e nao e alterado durante a execucao. O bloom fica desligado em baixa e usa meia resolução em média e alta. Em baixa, as sombras reais, os cones de luz e a poeira ficam desligados; usam-se sombras de contacto falsas e reflexos de chão reduzidos. A preferência `prefers-reduced-motion` encurta os percursos da câmara, desativa a paralaxe e reduz partículas. A Web Audio API é opcional; o botão controla o ganho principal e o som continua sintetizado no browser, sem ficheiros externos. A telemetria indica o custo CPU aproximado das passagens de bloom; não é uma medição do tempo de execução da GPU.
 
-Para completar as notas, registe o texto de telemetria visível no rodapé em baixa, média e alta qualidade, tanto no modo industrial como no modo Blueprint.
+O vídeo analisado em 12 de dezembro contém leituras pontuais do HUD, transcritas nas notas técnicas. Não são medições controladas: falta identificar o computador e o browser, e o custo de captura não foi isolado. Para comparar desempenho, registe a telemetria em baixa, média e alta qualidade, nos modos industrial e Blueprint, sem gravador.
 
 ## Entrega
 
-Ver `PROCESSO.md` para a evolucao e `DECLARACAO.md` para ferramentas, autoria e recursos de terceiros.
+O pacote inclui o vídeo de demonstração `video-entrega.mp4`. Ver `PROCESSO.md` para a evolução e `DECLARACAO.md` para ferramentas, autoria e recursos de terceiros.
